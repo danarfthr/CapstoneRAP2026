@@ -193,6 +193,99 @@ def labelers():
         })
     return out
 
+def _metrics(pairs, classes):
+    """pairs: [(predicted, reference)]. Returns accuracy (+95% CI), macro-F1, per-class scores and
+    a confusion matrix (reference -> predicted -> count). Pairs where either side is missing are skipped."""
+    pairs = [(p, r) for p, r in pairs if p is not None and r is not None]
+    n = len(pairs)
+    if n == 0:
+        return None
+    correct = sum(p == r for p, r in pairs)
+    acc = correct / n
+    z = 1.96  # Wilson interval: honest error bars for small n
+    centre = (acc + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(acc * (1 - acc) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    per_class, f1s = {}, []
+    for c in classes:
+        tp = sum(p == c and r == c for p, r in pairs)
+        fp = sum(p == c and r != c for p, r in pairs)
+        fn = sum(p != c and r == c for p, r in pairs)
+        prec = tp / (tp + fp) if tp + fp else 0.0
+        rec = tp / (tp + fn) if tp + fn else 0.0
+        f1 = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+        per_class[c] = {"precision": round(prec, 3), "recall": round(rec, 3), "f1": round(f1, 3),
+                        "support": tp + fn}
+        if tp + fp + fn:  # leave out classes that never appear on either side
+            f1s.append(f1)
+    return {
+        "n": n,
+        "accuracy": round(acc, 3),
+        "accuracy_95ci": [round(centre - half, 3), round(centre + half, 3)],
+        "macro_f1": round(sum(f1s) / len(f1s), 3) if f1s else None,
+        "per_class": per_class,
+        "confusion": {r: {p: sum(pp == p and rr == r for pp, rr in pairs) for p in classes} for r in classes},
+    }
+
+
+def _relevance_label(v):
+    return None if v is None else ("relevant" if v else "not_relevant")
+
+
+@app.get("/api/labelers/{name}/metrics")
+def labeler_metrics(name: str, reference: str = Query("final", description="Labeler to compare against")):
+    """How well a labeler agrees with a reference labeler (default: the team's final human labels),
+    on the items both of them labeled. YouTube is matched by comment, news by article (and actor)."""
+    ids = {r["name"]: r["labeler_id"] for r in query(
+        "select name, labeler_id from ref.labeler where name in (%(a)s, %(b)s)", {"a": name, "b": reference})}
+    for n_ in (name, reference):
+        if n_ not in ids:
+            raise HTTPException(status_code=404, detail=f"Unknown labeler: {n_}")
+    p = {"m": ids[name], "r": ids[reference]}
+
+    yt_rel = query(
+        """select a.is_relevant as pred, b.is_relevant as ref
+           from silver.yt_relevance a join silver.yt_relevance b on b.cid = a.cid
+           where a.labeler_id = %(m)s and b.labeler_id = %(r)s""", p)
+    news_rel = query(
+        """select a.is_relevant as pred, b.is_relevant as ref
+           from silver.news_relevance a join silver.news_relevance b on b.article_id = a.article_id
+           where a.labeler_id = %(m)s and b.labeler_id = %(r)s""", p)
+    # gold rows point to each labeler's own silver row, so match on the comment (cid), not relevance_id
+    yt_gold = query(
+        """select distinct on (ra.cid) ga.stance as p_stance, gb.stance as r_stance,
+                  ga.sentiment as p_sentiment, gb.sentiment as r_sentiment
+           from gold.yt_comment_label ga
+           join silver.yt_relevance ra on ra.relevance_id = ga.relevance_id
+           join silver.yt_relevance rb on rb.cid = ra.cid
+           join gold.yt_comment_label gb on gb.relevance_id = rb.relevance_id
+           where ga.labeler_id = %(m)s and gb.labeler_id = %(r)s
+           order by ra.cid""", p)
+    # news stance: the same actor in the same article (actor names must match exactly)
+    news_gold = query(
+        """select distinct on (ra.article_id, sa.actor_id) sa.stance as pred, sb.stance as ref
+           from gold.news_actor_stance sa
+           join silver.news_relevance ra on ra.relevance_id = sa.relevance_id
+           join silver.news_relevance rb on rb.article_id = ra.article_id
+           join gold.news_actor_stance sb on sb.relevance_id = rb.relevance_id and sb.actor_id = sa.actor_id
+           where sa.labeler_id = %(m)s and sb.labeler_id = %(r)s
+           order by ra.article_id, sa.actor_id""", p)
+
+    stances, rel = ("support", "neutral", "oppose"), ("relevant", "not_relevant")
+    return {
+        "labeler": name,
+        "reference": reference,
+        "youtube": {
+            "relevance": _metrics([(_relevance_label(r["pred"]), _relevance_label(r["ref"])) for r in yt_rel], rel),
+            "stance": _metrics([(r["p_stance"], r["r_stance"]) for r in yt_gold], stances),
+            "sentiment": _metrics([(r["p_sentiment"], r["r_sentiment"]) for r in yt_gold],
+                                  ("positive", "neutral", "negative")),
+        },
+        "news": {
+            "relevance": _metrics([(_relevance_label(r["pred"]), _relevance_label(r["ref"])) for r in news_rel], rel),
+            "stance": _metrics([(r["pred"], r["ref"]) for r in news_gold], stances),
+        },
+    }
+
 
 @app.get("/api/overview")
 def overview(labeler: str = Labeler):
