@@ -1,13 +1,18 @@
 """
-Daftar query pencarian, dipakai bareng semua sumber (kompas/detik/cnn).
+Shared configuration untuk semua crawler (cnnindonesia/detik/kompas/youtubecomment).
 
-Format: (query, target)
+Daftar query dipindah & disintesis dari kompas/keywords.py (daftar paling
+matang & terkategorisasi di antara semua crawler) - kata kunci di 3 crawler
+lain sudah tercakup secara semantik di sini, jadi ini jadi satu-satunya
+sumber kebenaran untuk query pencarian.
+
+Format KEYWORDS: (query, target)
   target -> "PLTN" | "PLTU" | "UMUM"
   dipakai untuk kuota sebaran tahun dan kolom `target` di tabel annotations.
 """
 
 KEYWORDS = [
-    # ---------------- PLTN / nuklir ----------------
+    # PLTN / nuklir
     ("PLTN", "PLTN"),
     ("pembangkit listrik tenaga nuklir", "PLTN"),
     ("energi nuklir", "PLTN"),
@@ -34,7 +39,7 @@ KEYWORDS = [
     ("IAEA Indonesia", "PLTN"),
     ("kebijakan nuklir nasional", "PLTN"),
 
-    # ---------------- PLTU / batu bara ----------------
+    # PLTU / batu bara
     ("PLTU", "PLTU"),
     ("pembangkit listrik tenaga uap", "PLTU"),
     ("PLTU batu bara", "PLTU"),
@@ -59,7 +64,7 @@ KEYWORDS = [
     ("ekspor batu bara listrik", "PLTU"),
     ("harga batu bara PLN", "PLTU"),
 
-    # ---------------- lintas dua-duanya ----------------
+    # lintas dua-duanya
     ("transisi energi Indonesia", "UMUM"),
     ("bauran energi nasional", "UMUM"),
     ("RUPTL PLN", "UMUM"),
@@ -69,7 +74,8 @@ KEYWORDS = [
     ("krisis listrik Indonesia", "UMUM"),
 ]
 
-# Buat uji coba pertama — 5 query saja biar cepat kelihatan kalau ada yang salah.
+
+# Buat uji coba pertama - 5 query saja biar cepat kelihatan kalau ada yang salah.
 KEYWORDS_TEST = [
     ("PLTN", "PLTN"),
     ("PLTU", "PLTU"),
@@ -77,3 +83,12 @@ KEYWORDS_TEST = [
     ("energi nuklir", "PLTN"),
     ("transisi energi Indonesia", "UMUM"),
 ]
+
+# Lookup cepat query -> target, dipakai crawler yang menandai target setelah fetch.
+KEYWORD_TARGET_MAP = dict(KEYWORDS)
+
+# Rentang tahun crawling yang dipakai bareng semua sumber.
+START_YEAR = 2021
+END_YEAR = 2026
+START_DATE = f"{START_YEAR}-01-01"
+END_DATE = f"{END_YEAR}-12-31"
