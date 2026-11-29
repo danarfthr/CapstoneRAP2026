@@ -1,25 +1,34 @@
 import calendar
+import hmac
+import json
 import math
 import os
+import time
+import urllib.error
+import urllib.request
 from contextlib import contextmanager
 from datetime import date
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
+import psycopg2
+import psycopg2.errors
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg2.extras import RealDictCursor
 from psycopg2.pool import SimpleConnectionPool
+from pydantic import BaseModel, Field
 
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL")
-DEFAULT_LABELER = os.getenv("DEFAULT_LABELER", "final")
+DEFAULT_LABELER = os.getenv("DEFAULT_LABELER", "final")  # fallback when ref.app_setting has no default_labeler
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN")  # required for every settings change (POST/PUT/DELETE)
 
 app = FastAPI(title="PLTU vs PLTN Opinion Dashboard API")
 
 #Before the public test set ALLOWED_ORIGINS to the real dashboard address.
 ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["*"])
 
 _pool = None
 
@@ -50,9 +59,43 @@ def query(sql, params=None):
         return cur.fetchall()
 
 
+@contextmanager
+def transaction():
+    """Cursor for writes: commits when the block ends, rolls back if anything raises."""
+    pool = get_pool()
+    conn = pool.getconn()
+    try:
+        conn.rollback()  
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            yield cur
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        pool.putconn(conn)
+
+
+def default_labeler() -> str:
+    """Labeler the dashboard shows when the request doesn't name one (set on the Settings page)."""
+    try:
+        rows = query("select value from ref.app_setting where key = 'default_labeler'")
+        if rows:
+            return rows[0]["value"]
+    except psycopg2.Error:
+        pass
+    return DEFAULT_LABELER
+
+
 
 #Shared filters: labeler + topic (PLTU/PLTN/UMUM) + date range
-Labeler = Query(DEFAULT_LABELER, description="Labeler name, e.g. final, arin, jessy")
+def resolve_labeler(
+    labeler: Optional[str] = Query(None, description="Labeler name, e.g. final, arin, jessy (empty = default from Settings)"),
+) -> str:
+    return labeler or default_labeler()
+
+
+Labeler = Depends(resolve_labeler)
 TargetQ = Query(None, pattern="^(PLTN|PLTU|UMUM)$", description="Topic: PLTU, PLTN or UMUM (empty = all)")
 DateFrom = Query(None, description="First day, YYYY-MM-DD (inclusive)")
 DateTo = Query(None, description="Last day, YYYY-MM-DD (inclusive)")
@@ -383,7 +426,7 @@ def _clip(text: Optional[str], n: int = 220) -> str:
 def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> dict:
     p = {"labeler": labeler, "target": plant.upper(), "date_from": d_from, "date_to": d_to}
     yt, nw = "youtube" in platforms, "news" in platforms
-    rows = lambda sql: query(sql, p)  # noqa: E731  (every query below uses the same filter values)
+    rows = lambda sql: query(sql, p) 
  
     def counts(view, col):
         return {r[col]: r["n"] for r in rows(
@@ -415,7 +458,6 @@ def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> di
             f"""select actor_name, stance, count(*)::int as n from public.v_news_rows
                 where {WHERE} and stance is not null group by 1, 2""")
         actors_by_stance = _ranked(actor_rows, "stance", "actor_name", ("oppose", "neutral", "support"), "name")
-        # news actors have a stance, not a sentiment: oppose = negative, support = positive
         actors_by_sentiment = {STANCE_TO_SENTIMENT[k]: v for k, v in actors_by_stance.items()}
         top_actors = [r["actor_name"] for r in rows(
             f"""select actor_name from public.v_news_rows where {WHERE} and stance is not null
@@ -436,7 +478,7 @@ def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> di
     sources = None
     if yt and nw:
         n_yt, n_nw = sum(yt_sent.values()), sum(nw_stance.values())
-        share = lambda n, tot: round(100.0 * n / tot, 1) if tot else 0  # noqa: E731
+        share = lambda n, tot: round(100.0 * n / tot, 1) if tot else 0
         nw_as_sent = {STANCE_TO_SENTIMENT[k]: v for k, v in nw_stance.items()}
         sources = {
             "sourcePercentage": [{"source": "YouTube", "percentage": share(n_yt, n_yt + n_nw)},
@@ -586,3 +628,247 @@ def news_stances(f: dict = Depends(filters), stance: Optional[str] = StanceQ,
                      from public.v_news_rows where {where}
                      order by item_date desc, stance_id limit %(limit)s offset %(offset)s""", p)
     return {"total": total, "page": page, "per_page": per_page, "rows": rows}
+
+
+#Settings page: which model to call (ref.model_config) and dashboard defaults (ref.app_setting)
+PROVIDERS = Literal["google-genai", "openai-compatible"]
+MODEL_FIELDS = ("display_name", "provider", "model_id", "base_url", "api_key", "temperature")
+
+
+def require_admin(x_admin_token: Optional[str] = Header(None)):
+    """Every settings change must send the header X-Admin-Token with the value of ADMIN_TOKEN."""
+    if not ADMIN_TOKEN:
+        raise HTTPException(status_code=503, detail="ADMIN_TOKEN is not set on the server")
+    if not x_admin_token or not hmac.compare_digest(x_admin_token, ADMIN_TOKEN):
+        raise HTTPException(status_code=401, detail="Missing or wrong admin token")
+
+
+class ModelConfigIn(BaseModel):
+    display_name: str = Field(min_length=1, max_length=100)
+    provider: PROVIDERS = "google-genai"
+    model_id: str = Field(min_length=1, max_length=200)
+     base_url: Optional[str] = Field(None, pattern=r"^(https?://\S+)?$")  #if empty = provider's default
+    api_key: Optional[str] = None
+    temperature: float = Field(0, ge=0, le=2)
+
+
+class ModelConfigUpdate(BaseModel):
+    """Only the fields that are sent get changed. An empty api_key keeps the stored key."""
+    display_name: Optional[str] = Field(None, min_length=1, max_length=100)
+    provider: Optional[PROVIDERS] = None
+    model_id: Optional[str] = Field(None, min_length=1, max_length=200)
+     base_url: Optional[str] = Field(None, pattern=r"^(https?://\S+)?$") 
+    api_key: Optional[str] = None
+    temperature: Optional[float] = Field(None, ge=0, le=2)
+
+
+class ActiveModelIn(BaseModel):
+    config_id: int
+
+
+class DefaultLabelerIn(BaseModel):
+    labeler: str
+
+
+class TestModelIn(BaseModel):
+    config_id: Optional[int] = None  # empty = the active model
+
+
+def _mask(key: Optional[str]) -> Optional[str]:
+    if not key:
+        return None
+    return key[:4] + "..." + key[-4:] if len(key) > 12 else "****"
+
+
+def _public(row: dict) -> dict:
+    """A model config as the browser may see it: the key masked, never in full."""
+    row = dict(row)
+    key = row.pop("api_key", None)
+    row["has_api_key"] = bool(key)
+    row["api_key_masked"] = _mask(key)
+    return row
+
+
+def _clean(values: dict) -> dict:
+    """Trim text, turn an empty base_url into null, and drop an empty api_key (keep the old one)."""
+    out = {}
+    for k, v in values.items():
+        if isinstance(v, str):
+            v = v.strip()
+        if k == "api_key" and not v:
+            continue
+        if k == "base_url" and not v:
+            v = None
+        out[k] = v
+    return out
+
+
+def get_model_config(config_id: Optional[int] = None) -> dict:
+    """Full config including the API key, for server-side use only (never return this to the browser).
+    No config_id = the active model. Labeling scripts can import this to know which model to call."""
+    rows = query(
+        """select config_id, display_name, provider, model_id, base_url, api_key, temperature, is_active
+           from ref.model_config
+           where (%(id)s::int is null and is_active) or config_id = %(id)s""",
+        {"id": config_id})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Model config not found" if config_id else "No active model")
+    return rows[0]
+
+
+def _db_error(e: psycopg2.Error):
+    if isinstance(e, psycopg2.errors.UniqueViolation):
+        raise HTTPException(status_code=409, detail="A model with that display name already exists")
+    if isinstance(e, psycopg2.errors.CheckViolation):
+        raise HTTPException(status_code=400, detail="A value is not allowed (check provider)")
+    raise e
+
+
+@app.get("/api/settings")
+def get_settings():
+    """Everything the Settings page shows. API keys are masked."""
+    models = query(
+        """select config_id, display_name, provider, model_id, base_url, api_key, temperature,
+                  is_active, updated_at
+           from ref.model_config order by config_id""")
+    settings = {r["key"]: r["value"] for r in query("select key, value from ref.app_setting")}
+    settings.setdefault("default_labeler", DEFAULT_LABELER)
+    return {
+        "models": [_public(m) for m in models],
+        "active_config_id": next((m["config_id"] for m in models if m["is_active"]), None),
+        "settings": settings,
+        "labelers": query("select name, labeler_type, task from ref.labeler order by name"),
+    }
+
+
+@app.post("/api/settings/models", dependencies=[Depends(require_admin)], status_code=201)
+def add_model(body: ModelConfigIn):
+    """Add a model config (not active until you activate it)."""
+    values = _clean(body.model_dump())
+    values.setdefault("api_key", None)
+    try:
+        with transaction() as cur:
+            cur.execute(
+                """insert into ref.model_config (display_name, provider, model_id, base_url, api_key, temperature)
+                   values (%(display_name)s, %(provider)s, %(model_id)s, %(base_url)s, %(api_key)s, %(temperature)s)
+                   returning config_id, display_name, provider, model_id, base_url, api_key, temperature,
+                             is_active, updated_at""", values)
+            return _public(cur.fetchone())
+    except psycopg2.Error as e:
+        _db_error(e)
+
+
+@app.put("/api/settings/models/{config_id}", dependencies=[Depends(require_admin)])
+def update_model(config_id: int, body: ModelConfigUpdate):
+    """Change some fields of a model config. Send base_url as "" to go back to the provider's default."""
+    values = _clean(body.model_dump(exclude_unset=True))
+    if "display_name" in values and values["display_name"] is None:
+        raise HTTPException(status_code=400, detail="display_name cannot be empty")
+    for k in ("provider", "model_id", "temperature"):
+        if k in values and values[k] is None:
+            raise HTTPException(status_code=400, detail=f"{k} cannot be empty")
+    if not values:
+        raise HTTPException(status_code=400, detail="Nothing to change")
+    sets = ", ".join(f"{k} = %({k})s" for k in values if k in MODEL_FIELDS)  # column names come from a fixed list
+    try:
+        with transaction() as cur:
+            cur.execute(
+                f"""update ref.model_config set {sets}, updated_at = now()
+                    where config_id = %(config_id)s
+                    returning config_id, display_name, provider, model_id, base_url, api_key, temperature,
+                              is_active, updated_at""", {**values, "config_id": config_id})
+            row = cur.fetchone()
+    except psycopg2.Error as e:
+        _db_error(e)
+    if not row:
+        raise HTTPException(status_code=404, detail="Model config not found")
+    return _public(row)
+
+
+@app.delete("/api/settings/models/{config_id}", dependencies=[Depends(require_admin)])
+def delete_model(config_id: int):
+    """Remove a model config. The active one can't be removed; activate another first."""
+    with transaction() as cur:
+        cur.execute("select is_active from ref.model_config where config_id = %(id)s", {"id": config_id})
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Model config not found")
+        if row["is_active"]:
+            raise HTTPException(status_code=400, detail="Can't delete the active model; activate another one first")
+        cur.execute("delete from ref.model_config where config_id = %(id)s", {"id": config_id})
+    return {"deleted": config_id}
+
+
+@app.put("/api/settings/active", dependencies=[Depends(require_admin)])
+def set_active_model(body: ActiveModelIn):
+    """Choose which model new labeling runs will call."""
+    with transaction() as cur:
+        cur.execute("update ref.model_config set is_active = false, updated_at = now() where is_active")
+        cur.execute(
+            """update ref.model_config set is_active = true, updated_at = now()
+               where config_id = %(id)s
+               returning config_id, display_name, provider, model_id, base_url, api_key, temperature,
+                         is_active, updated_at""", {"id": body.config_id})
+        row = cur.fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="Model config not found")  # rolls back, old one stays active
+    return _public(row)
+
+
+@app.put("/api/settings/default-labeler", dependencies=[Depends(require_admin)])
+def set_default_labeler(body: DefaultLabelerIn):
+    """Choose whose labels the dashboard shows by default (a name from ref.labeler)."""
+    if not query("select 1 from ref.labeler where name = %(n)s", {"n": body.labeler}):
+        raise HTTPException(status_code=400, detail=f"Unknown labeler: {body.labeler}")
+    with transaction() as cur:
+        cur.execute(
+            """insert into ref.app_setting (key, value) values ('default_labeler', %(v)s)
+               on conflict (key) do update set value = excluded.value, updated_at = now()""",
+            {"v": body.labeler})
+    return {"default_labeler": body.labeler}
+
+
+TEST_PROMPT = "Reply with the single word OK."
+
+
+def _call_google(cfg: dict) -> str:
+    from google import genai
+    from google.genai import types
+    http_options = types.HttpOptions(timeout=30_000, base_url=cfg["base_url"]) if cfg["base_url"] \
+        else types.HttpOptions(timeout=30_000)
+    client = genai.Client(api_key=cfg["api_key"], http_options=http_options)
+    resp = client.models.generate_content(
+        model=cfg["model_id"], contents=TEST_PROMPT,
+        config=types.GenerateContentConfig(temperature=float(cfg["temperature"])))
+    return resp.text or ""
+
+
+def _call_openai_compatible(cfg: dict) -> str:
+    if not cfg["base_url"]:
+        raise ValueError("base_url is required for openai-compatible models (e.g. https://host/v1)")
+    req = urllib.request.Request(
+        cfg["base_url"].rstrip("/") + "/chat/completions",
+        data=json.dumps({"model": cfg["model_id"], "temperature": float(cfg["temperature"]),
+                         "messages": [{"role": "user", "content": TEST_PROMPT}]}).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {cfg['api_key']}"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)["choices"][0]["message"]["content"] or ""
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"HTTP {e.code}: {e.read().decode(errors='replace')[:200]}")
+
+
+@app.post("/api/settings/test", dependencies=[Depends(require_admin)])
+def test_model(body: TestModelIn):
+    """Send one tiny prompt to check that the endpoint, key and model work."""
+    cfg = get_model_config(body.config_id)
+    if not cfg["api_key"]:
+        return {"ok": False, "config_id": cfg["config_id"], "error": "No API key saved for this model"}
+    started = time.monotonic()
+    try:
+        reply = _call_google(cfg) if cfg["provider"] == "google-genai" else _call_openai_compatible(cfg)
+    except Exception as e:  # report any failure to the page instead of a 500
+        msg = str(e).replace(cfg["api_key"], "****")[:300]
+        return {"ok": False, "config_id": cfg["config_id"], "error": msg}
+    return {"ok": True, "config_id": cfg["config_id"], "model_id": cfg["model_id"],
+            "reply": reply.strip()[:100], "latency_ms": round(1000 * (time.monotonic() - started))}

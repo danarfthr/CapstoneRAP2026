@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
-const FILTER_KEYS = ["types", "platforms", "range", "from", "to"];
+const FILTER_KEYS = ["types", "platforms", "range", "from", "to", "labeler"];
 
 export async function proxyToBackend(request, path) {
   const incoming = request.nextUrl.searchParams;
