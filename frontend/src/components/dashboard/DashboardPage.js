@@ -7,6 +7,7 @@
  *
  * Susunan halaman:
  *   DashboardHeader  → logo, tombol PLTU/PLTN (scroll ke section), View Data, Back to Homepage
+ *   ModelInfo        → model LLM yang dipakai (sesuai pilihan di pop-up)
  *   AnalysisSection  → satu blok lengkap per jenis pembangkit (PLTU / PLTN)
  *   footer
  */
@@ -18,6 +19,7 @@ import { PLANT_TYPES, queryToFilter } from "@/lib/analysisFilter";
 import useSectionNav from "@/lib/useSectionNav";
 import DashboardHeader, { HeaderAction } from "./DashboardHeader";
 import AnalysisSection from "./AnalysisSection";
+import ModelInfo from "./ModelInfo";
 import styles from "./dashboard.module.css";
 
 export default function DashboardPage() {
@@ -95,6 +97,7 @@ export default function DashboardPage() {
       ) : (
         <main className={styles.main}>
           <h1 className="sr-only">SentimentLens Dashboard</h1>
+          <ModelInfo />
           {sections.map((type, index) => (
             <Fragment key={type.value}>
               {index > 0 && <hr className={styles.sectionDivider} />}
