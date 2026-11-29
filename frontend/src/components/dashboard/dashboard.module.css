@@ -129,6 +129,51 @@
   border-top: 2px solid var(--color-border);
 }
 
+/* ---------- Model LLM yang dipakai (di atas section PLTU/PLTN) ---------- */
+.modelInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+}
+
+.modelInfoIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: #eef2f6;
+  color: #42516b;
+}
+
+.modelInfoLabel {
+  font-size: 0.82rem;
+  color: #56677f;
+}
+
+.modelInfoName {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.modelInfoBadge {
+  padding: 0.125rem 0.5rem;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-surface);
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+}
+
 /* ---------- Grid ----------
  * Jumlah kolom mengikuti jumlah kartu yang tampil (data-columns),
  * karena kartu bisa disembunyikan tergantung platform yang dipilih. */
