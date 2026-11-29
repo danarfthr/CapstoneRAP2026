@@ -131,8 +131,67 @@ def health():
 
 @app.get("/api/labelers")
 def labelers():
-    """List labelers so the dashboard can offer a dropdown."""
-    return query("select name, labeler_type, task from ref.labeler order by name")
+    """List labelers for the dashboard's model picker, with how much each one has labeled.
+
+    relevance = rows this labeler judged in silver (how many it found relevant).
+    youtube / news = its stance/sentiment rows in gold, and coverage against the relevant items
+    of the relevance run its labels are built on (e.g. gemma relevance: 13,199 relevant comments).
+    News coverage counts articles with at least one actor stance."""
+    rows = query(
+        """
+        with yt_rel as (
+          select labeler_id, count(*) as judged, count(*) filter (where is_relevant) as relevant
+          from silver.yt_relevance group by labeler_id),
+        news_rel as (
+          select labeler_id, count(*) as judged, count(*) filter (where is_relevant) as relevant
+          from silver.news_relevance group by labeler_id),
+        yt_gold as (
+          select g.labeler_id, count(*) as labeled,
+                 count(g.stance) as with_stance, count(g.sentiment) as with_sentiment,
+                 array_agg(distinct r.labeler_id) as rel_ids
+          from gold.yt_comment_label g join silver.yt_relevance r using (relevance_id)
+          group by g.labeler_id),
+        news_gold as (
+          select s.labeler_id, count(*) as stances, count(distinct r.article_id) as articles,
+                 array_agg(distinct r.labeler_id) as rel_ids
+          from gold.news_actor_stance s join silver.news_relevance r using (relevance_id)
+          group by s.labeler_id)
+        select l.name, l.labeler_type, l.task, l.provider, l.prompt_version, l.temperature,
+               coalesce(yr.judged, 0) as yt_judged,   coalesce(yr.relevant, 0) as yt_relevant,
+               coalesce(nr.judged, 0) as news_judged, coalesce(nr.relevant, 0) as news_relevant,
+               yg.labeled, yg.with_stance, yg.with_sentiment,
+               (select sum(x.relevant)::int from yt_rel x where x.labeler_id = any(yg.rel_ids)) as yt_out_of,
+               ng.stances, ng.articles,
+               (select sum(x.relevant)::int from news_rel x where x.labeler_id = any(ng.rel_ids)) as news_out_of
+        from ref.labeler l
+        left join yt_rel yr    using (labeler_id)
+        left join news_rel nr  using (labeler_id)
+        left join yt_gold yg   using (labeler_id)
+        left join news_gold ng using (labeler_id)
+        order by l.name""")
+
+    def pct(n, total):
+        return round(100.0 * n / total, 1) if total else None
+
+    out = []
+    for r in rows:
+        out.append({
+            "name": r["name"], "labeler_type": r["labeler_type"], "task": r["task"],
+            "provider": r["provider"], "prompt_version": r["prompt_version"], "temperature": r["temperature"],
+            "relevance": {
+                "youtube": {"judged": r["yt_judged"], "relevant": r["yt_relevant"]},
+                "news": {"judged": r["news_judged"], "relevant": r["news_relevant"]},
+            },
+            "youtube": None if r["labeled"] is None else {
+                "labeled": r["labeled"], "with_stance": r["with_stance"], "with_sentiment": r["with_sentiment"],
+                "out_of": r["yt_out_of"], "coverage_pct": pct(r["labeled"], r["yt_out_of"]),
+            },
+            "news": None if r["stances"] is None else {
+                "stances": r["stances"], "articles": r["articles"],
+                "out_of": r["news_out_of"], "coverage_pct": pct(r["articles"], r["news_out_of"]),
+            },
+        })
+    return out
 
 
 @app.get("/api/overview")
@@ -647,7 +706,7 @@ class ModelConfigIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=100)
     provider: PROVIDERS = "google-genai"
     model_id: str = Field(min_length=1, max_length=200)
-     base_url: Optional[str] = Field(None, pattern=r"^(https?://\S+)?$")  #if empty = provider's default
+    base_url: Optional[str] = Field(None, pattern=r"^(https?://\S+)?$")  #if empty = provider's default
     api_key: Optional[str] = None
     temperature: float = Field(0, ge=0, le=2)
 
@@ -657,7 +716,7 @@ class ModelConfigUpdate(BaseModel):
     display_name: Optional[str] = Field(None, min_length=1, max_length=100)
     provider: Optional[PROVIDERS] = None
     model_id: Optional[str] = Field(None, min_length=1, max_length=200)
-     base_url: Optional[str] = Field(None, pattern=r"^(https?://\S+)?$") 
+    base_url: Optional[str] = Field(None, pattern=r"^(https?://\S+)?$") 
     api_key: Optional[str] = None
     temperature: Optional[float] = Field(None, ge=0, le=2)
 
