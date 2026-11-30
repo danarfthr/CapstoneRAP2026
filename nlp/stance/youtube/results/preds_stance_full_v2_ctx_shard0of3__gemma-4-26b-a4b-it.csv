@@ -429,9 +429,9 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 1281,UgxTonuL0jJzrvWVf3l4AaABAg.8YSzeLzXyrc8a734a4C-zp,PLTN,Oppose,Neutral,"Menyarankan EBT sebagai pengganti (D11, C3)"
 1284,UgxCSSBQOtdTzU-4u-V4AaABAg,PLTN,Neutral,Neutral,"Bertanya teknis cara kerja (D4, C3)"
 1287,UgzjzL5zQymzS5k1YSZ4AaABAg,PLTN,Neutral,Neutral,"Memberi info lokasi reaktor (D4, C3)"
-1290,UgxCSSBQOtdTzU-4u-V4AaABAg.8X41ipyDr7f8b_LsOOBtSL,PLTN,,,
-1293,UgwQZOVHl6F4nHR7V1N4AaABAg.8X2eV-wQIns8ol4RmxDQOi,PLTN,,,
-1296,Ugzd2MUGHRdzDqX82714AaABAg.8W-a6AhRn2y8W35sDgkqN5,PLTN,,,
+1290,UgxCSSBQOtdTzU-4u-V4AaABAg.8X41ipyDr7f8b_LsOOBtSL,PLTN,Neutral,Neutral,"Menjelaskan prinsip fisika tanpa menilai, hanya info teknis (D4, C3)"
+1293,UgwQZOVHl6F4nHR7V1N4AaABAg.8X2eV-wQIns8ol4RmxDQOi,PLTN,Neutral,Negative,"Menyatakan rasa takut terhadap keberadaan reaktor (D7, C4)"
+1296,Ugzd2MUGHRdzDqX82714AaABAg.8W-a6AhRn2y8W35sDgkqN5,PLTN,Neutral,Neutral,"Memberikan informasi teknis mengenai harga dan refuel (D4, C3)"
 1299,UgzqeIkClS2yEXRrv-14AaABAg,PLTN,,,
 1302,Ugy_kMSrxpy4kWCFRT94AaABAg,PLTN,,,
 1305,Ugz-7xEQt2hHR6-LVnd4AaABAg,PLTN,,,
@@ -579,24 +579,24 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 1731,UgylD4t42AarepU_WPR4AaABAg.9xzbWIhSaQ59yzSJKf45E8,PLTN,Support,Negative,Membantah argumen bahaya limbah nuklir (D8)
 1734,UgylD4t42AarepU_WPR4AaABAg.9xzbWIhSaQ59zf49OZ-AvB,PLTN,Support,Positive,Membantah argumen bahaya limbah nuklir (D8)
 1737,UgylD4t42AarepU_WPR4AaABAg.9xzbWIhSaQ5A2dUffQMe0c,PLTN,Neutral,Neutral,Memberi info/koreksi teknis tanpa menilai (D4)
-1740,UgxXVxlnJ8dtbLMHSMF4AaABAg,PLTN,,,
-1743,UgzILVszOOBQIe7cueR4AaABAg,PLTN,,,
-1746,UgynsqXdU5rDwZwSSX54AaABAg.AWu8Co6fGAkAZJckwpSNH6,PLTN,,,
-1749,UgyLETG3hn2V3BwgZEx4AaABAg.AVrZ5D2izQ8AZO3C_zPDDV,PLTN,,,
-1752,Ugx6-yDP-0TXnb5DYIh4AaABAg,PLTN,,,
-1755,Ugzg8Vm63NJzT5NO1uN4AaABAg.AVg8I6n_sdoAZPamnoqJNo,PLTN,,,
-1758,UgyaRWmw8Hn5CJd6DZd4AaABAg,PLTN,,,
-1761,Ugz58Q_eef7mbXUXPNl4AaABAg,PLTN,,,
-1764,Ugz58Q_eef7mbXUXPNl4AaABAg.AT1IWYhLnKhAZeIdMIMSl4,PLTN,,,
-1767,UgwZtEh5eOmrrfhecFx4AaABAg,PLTN,,,
-1770,Ugyp4ALOmGSV13KgFOh4AaABAg.ASy5u78qU7iAT-RxJa3_NG,PLTN,,,
-1773,UgwZtEh5eOmrrfhecFx4AaABAg.AS7sh_YevMnAZqm-2fNj0c,PLTN,,,
-1776,UgwDhD5WCoyeCWQWnQB4AaABAg,PLTN,,,
-1779,UgwDhD5WCoyeCWQWnQB4AaABAg.ARIKqUNifrRAS7vFSr6haU,PLTN,,,
-1782,Ugz_-S05ICrbickrA4N4AaABAg.AQTjpXuUXV6AVfBK54tO0h,PLTN,,,
-1785,UgyPFhAstBu4yLlPN4h4AaABAg.AQTCyM1gfM5AV3xNmssYKw,PLTN,,,
-1788,Ugz-0ez15YAaXVTeBvR4AaABAg.AQOvnHxyo26AQQuVqgDysS,PLTN,,,
-1791,Ugz-0ez15YAaXVTeBvR4AaABAg.AQOvnHxyo26ASth9ik8N5H,PLTN,,,
+1740,UgxXVxlnJ8dtbLMHSMF4AaABAg,PLTN,Neutral,Neutral,Memberi info lokasi uranium tanpa menilai pembangunan PLTN (D4)
+1743,UgzILVszOOBQIe7cueR4AaABAg,PLTN,Neutral,Neutral,Memberi info teknis kandungan mineral (D4)
+1746,UgynsqXdU5rDwZwSSX54AaABAg.AWu8Co6fGAkAZJckwpSNH6,PLTN,Neutral,Neutral,Menjelaskan proses teknis pengayaan uranium (D4)
+1749,UgyLETG3hn2V3BwgZEx4AaABAg.AVrZ5D2izQ8AZO3C_zPDDV,PLTN,Neutral,Neutral,Memberi info potensi uranium di Indonesia (D4)
+1752,Ugx6-yDP-0TXnb5DYIh4AaABAg,PLTN,Neutral,Negative,Kritik ke pengelola/pemerintah tanpa menolak PLTN (D5)
+1755,Ugzg8Vm63NJzT5NO1uN4AaABAg.AVg8I6n_sdoAZPamnoqJNo,PLTN,Support,Neutral,Dukungan bersyarat butuh persiapan matang (D2)
+1758,UgyaRWmw8Hn5CJd6DZd4AaABAg,PLTN,Neutral,Neutral,Menjelaskan ketidaktahuan pribadi tanpa menilai (D4)
+1761,Ugz58Q_eef7mbXUXPNl4AaABAg,PLTN,Neutral,Neutral,Bertanya tentang kebijakan tanpa menilai (D4)
+1764,Ugz58Q_eef7mbXUXPNl4AaABAg.AT1IWYhLnKhAZeIdMIMSl4,PLTN,Support,Neutral,Dukungan bersyarat butuh investasi dan aturan (D2)
+1767,UgwZtEh5eOmrrfhecFx4AaABAg,PLTN,Neutral,Neutral,Memberi info kelangkaan uranium (D4)
+1770,Ugyp4ALOmGSV13KgFOh4AaABAg.ASy5u78qU7iAT-RxJa3_NG,PLTN,Support,Positive,Pujian terhadap teknologi nuklir (C2)
+1773,UgwZtEh5eOmrrfhecFx4AaABAg.AS7sh_YevMnAZqm-2fNj0c,PLTN,Neutral,Neutral,Memberi info kelimpahan uranium (D4)
+1776,UgwDhD5WCoyeCWQWnQB4AaABAg,PLTN,Neutral,Negative,Pesimis soal kemampuan tanpa bilang jangan (D6)
+1779,UgwDhD5WCoyeCWQWnQB4AaABAg.ARIKqUNifrRAS7vFSr6haU,PLTN,Support,Neutral,Membantah pernyataan sebelumnya (D8)
+1782,Ugz_-S05ICrbickrA4N4AaABAg.AQTjpXuUXV6AVfBK54tO0h,PLTN,Oppose,Negative,Menyebut bahaya radiasi dan kehancuran (D3)
+1785,UgyPFhAstBu4yLlPN4h4AaABAg.AQTCyM1gfM5AV3xNmssYKw,PLTN,Neutral,Negative,Menyoroti ketidakmampuan mengelola tanpa menolak (D6)
+1788,Ugz-0ez15YAaXVTeBvR4AaABAg.AQOvnHxyo26AQQuVqgDysS,PLTN,Neutral,Neutral,Memberi info/tujuan video secara datar (D4)
+1791,Ugz-0ez15YAaXVTeBvR4AaABAg.AQOvnHxyo26ASth9ik8N5H,PLTN,Neutral,Negative,Pesimis soal izin/intervensi global (D6)
 1794,Ugyrv4slBt9M738-fth4AaABAg,PLTN,Neutral,Neutral,"Memberi usulan teknis tanpa menilai (D4, C3)"
 1797,UgyUzIsx9RUe0_Auhth4AaABAg,PLTN,Oppose,Negative,"Menjadikan bahaya/kerugian sebagai alasan menolak (D3), nada takut/sinis (C4)"
 1800,Ugz759oEafYL9feJ4vd4AaABAg,PLTN,Oppose,Negative,"Menjadikan bahaya/kerugian sebagai alasan menolak (D3), nada takut/sinis (C4)"
@@ -795,26 +795,26 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 2379,UgxymXs-ntiPLDbAnO94AaABAg.ASmdqrtt5wzASmlWFAD7Tz,PLTN,Oppose,Negative,"Menolak karena biaya dan limbah (D3, C4)"
 2382,UgzJ3HOKwfsWnskm-YZ4AaABAg,PLTN,Support,Positive,"Antusias dan mendukung produksi besar-besaran PLTN (D2, C2)"
 2385,UgzHSX82oS4MbT3pt3p4AaABAg.ASlXz09MkPUASqvg-5QXSY,PLTN,Oppose,Negative,"Menyebut bahaya korupsi menyebabkan ledakan nuklir (D3, C4)"
-2388,Ugyl6Wcdn-i5Oy51ShB4AaABAg,PLTN,,,
-2391,Ugx8ROi_XJfRHiRXtmR4AaABAg,PLTN,,,
-2394,UgzNTUL31WhA7kQFTKl4AaABAg,PLTN,,,
-2397,UgyarJzmQ9XgPX_QLZ14AaABAg,PLTN,,,
-2400,Ugw2qJym26wb3LQDusN4AaABAg,PLTN,,,
-2403,UgytxUb0IRN57LwWb6d4AaABAg,PLTN,,,
-2406,UgwtQ9vbA4CT59VtOxZ4AaABAg,PLTN,,,
-2409,UgyHR6XdIbWQM1qWlf94AaABAg,PLTN,,,
-2412,UgyCD1O7hIIH44EVMKB4AaABAg,PLTN,,,
-2415,UgwCXxgno9jUJdcDQYt4AaABAg,PLTN,,,
-2418,UgwSbDkSYJZ_CbqtGi94AaABAg,PLTN,,,
-2421,UgzJuJtnB6S7QPZ5E894AaABAg,PLTN,,,
-2424,UgwWZ_vjpIJfaVBUmFd4AaABAg,PLTN,,,
-2427,Ugxz5BARza0GMcIaDRV4AaABAg,PLTN,,,
-2430,Ugwt6eGSPg_KjN2NJNR4AaABAg,PLTN,,,
-2433,UgxDVH3-MNMKcuJ97ud4AaABAg,PLTN,,,
-2436,UgyVWuh8Cp6zYwbOOel4AaABAg,PLTN,,,
-2439,UgyH6ScKc0OMOHIvm_B4AaABAg,PLTN,,,
-2442,Ugw3C9YTh2zo7rEdgX14AaABAg,PLTN,,,
-2445,UgycQlMzJy2gGVHlys94AaABAg,PLTN,,,
+2388,Ugyl6Wcdn-i5Oy51ShB4AaABAg,PLTN,Oppose,Negative,"Menyebut bencana dan korupsi sebagai alasan menolak (D3, C4)"
+2391,Ugx8ROi_XJfRHiRXtmR4AaABAg,PLTN,Neutral,Negative,"Pesimis soal kemampuan tanpa bantuan (D6, C4)"
+2394,UgzNTUL31WhA7kQFTKl4AaABAg,PLTN,Oppose,Negative,"Menyebut bahaya kebocoran dan korupsi (D3, C4)"
+2397,UgyarJzmQ9XgPX_QLZ14AaABAg,PLTN,Support,Positive,"Mendorong beralih ke energi bersih (D2, C2)"
+2400,Ugw2qJym26wb3LQDusN4AaABAg,PLTN,Neutral,Negative,"Takut radiasi dan bencana (D7, C4)"
+2403,UgytxUb0IRN57LwWb6d4AaABAg,PLTN,Neutral,Negative,"Takut radiasi dan kiamat (D7, C4)"
+2406,UgwtQ9vbA4CT59VtOxZ4AaABAg,PLTN,Support,Positive,"Mendukung untuk kelistrikan daerah (D2, C2)"
+2409,UgyHR6XdIbWQM1qWlf94AaABAg,PLTN,Oppose,Negative,"Menyebut bahaya kebocoran dan jangan bangun (D3, C4)"
+2412,UgyCD1O7hIIH44EVMKB4AaABAg,PLTN,Oppose,Negative,"Menyebut bahaya polusi dan ledakan (D3, C4)"
+2415,UgwCXxgno9jUJdcDQYt4AaABAg,PLTN,Neutral,Neutral,"Bertanya tentang bahan baku (D4, C3)"
+2418,UgwSbDkSYJZ_CbqtGi94AaABAg,PLTN,Neutral,Neutral,"Bertanya soal kerugian finansial (D4, C3)"
+2421,UgzJuJtnB6S7QPZ5E894AaABAg,PLTN,Support,Positive,"Harapan ikut proyek dan kritik korupsi (D2, C2)"
+2424,UgwWZ_vjpIJfaVBUmFd4AaABAg,PLTN,Support,Positive,"Mendorong penerapan teknologi nuklir (D2, C2)"
+2427,Ugxz5BARza0GMcIaDRV4AaABAg,PLTN,Oppose,Negative,"Menyebut meltdown dan korupsi (D3, C4)"
+2430,Ugwt6eGSPg_KjN2NJNR4AaABAg,PLTN,Support,Negative,"Membahas lokasi dan mengajak melawan (D2, C4)"
+2433,UgxDVH3-MNMKcuJ97ud4AaABAg,PLTN,Neutral,Neutral,"Memberi saran sumber teknologi (D4, C3)"
+2436,UgyVWuh8Cp6zYwbOOel4AaABAg,PLTN,Oppose,Negative,"Menolak karena dana dan risiko (D3, C4)"
+2439,UgyH6ScKc0OMOHIvm_B4AaABAg,PLTN,Neutral,Negative,"Menyoroti risiko geografis (D7, C4)"
+2442,Ugw3C9YTh2zo7rEdgX14AaABAg,PLTN,Neutral,Negative,"Sindiran politik (D13, C4)"
+2445,UgycQlMzJy2gGVHlys94AaABAg,PLTN,Support,Positive,"Harapan belajar dari sejarah (D2, C2)"
 2448,Ugx6OnmJ95-3tC44_0R4AaABAg,PLTN,Support,Neutral,"Mendorong kesiapan SDM agar seimbang, dukungan bersyarat (D2)"
 2451,UgxHlV_Dm0OuQY3oTQp4AaABAg,PLTN,Support,Positive,Optimis dan menyebut ahli sudah mumpuni (C2)
 2454,UgxBI_jGxme3DcGJH1R4AaABAg,PLTN,Neutral,Neutral,Memberi usulan lokasi dan teknis tanpa penilaian (D4)
@@ -1467,26 +1467,26 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 4395,UgyVrx65SAmQVv4MlPx4AaABAg,PLTN,Neutral,Neutral,Bertanya untuk membandingkan teknologi (D4/C3)
 4398,Ugy_i3gJ44Ozky6GRkF4AaABAg,PLTN,Neutral,Neutral,Menjelaskan penyebab biaya/waktu (D4/C3)
 4401,Ugx21qfxZLF_0X76IMp4AaABAg,PLTN,Neutral,Neutral,Bertanya tentang kemungkinan biaya (D4/C3)
-4404,Ugwtq0OZ-sTwalE0l6B4AaABAg,PLTN,,,
-4407,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASK0B83o6mH,PLTN,,,
-4410,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASU_R3_5iIm,PLTN,,,
-4413,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASJGD73Jksa,PLTN,,,
-4416,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASJ_qenNpeh,PLTN,,,
-4419,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASJi9VRge9Y,PLTN,,,
-4422,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASL8X0powVw,PLTN,,,
-4425,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASLKqIcom6d,PLTN,,,
-4428,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASLQ8ZNExba,PLTN,,,
-4431,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASLYt6FhrjD,PLTN,,,
-4434,UgwRoe9gAShn_fGvioN4AaABAg.ASI1eaCjSvqASITH4mEmX2,PLTN,,,
-4437,UgwRoe9gAShn_fGvioN4AaABAg.ASI1eaCjSvqASIfyQQ4GDS,PLTN,,,
-4440,Ugy4wUViFUqyuApvZ3N4AaABAg.ASI0ZgZMTPmASI7HMQyWCg,PLTN,,,
-4443,Ugwtq0OZ-sTwalE0l6B4AaABAg.ASI0I0LAyJnASIWoiKskGU,PLTN,,,
-4446,Ugz0Bd83GcnZE49jPN54AaABAg.ASI-oCk0hTJASINef3bvVk,PLTN,,,
-4449,Ugz0Bd83GcnZE49jPN54AaABAg.ASI-oCk0hTJASIKv4c9jz1,PLTN,,,
-4452,Ugz0Bd83GcnZE49jPN54AaABAg.ASI-oCk0hTJASK_JMl-q7v,PLTN,,,
-4455,UgzPqKjhSlnMWnydpxd4AaABAg,PLTN,,,
-4458,Ugz5WBV-TyMfqtlqm2p4AaABAg,PLTN,,,
-4461,Ugz59SM5idQTubMfum14AaABAg,PLTN,,,
+4404,Ugwtq0OZ-sTwalE0l6B4AaABAg,PLTN,Neutral,Neutral,"Bertanya tentang desain reaktor tanpa kesimpulan (D4, C3)"
+4407,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASK0B83o6mH,PLTN,Support,Positive,"Membela nuklir dibanding batu bara (D8, C2)"
+4410,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASU_R3_5iIm,PLTN,Support,Negative,"Membantah argumen bahaya nuklir (D8, C4)"
+4413,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASJGD73Jksa,PLTN,Support,Neutral,"Membantah argumen bahaya nuklir (D8, C3)"
+4416,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASJ_qenNpeh,PLTN,Support,Negative,"Membandingkan risiko nuklir dengan energi lain (D8, C4)"
+4419,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASJi9VRge9Y,PLTN,Support,Positive,"Membantah argumen bahaya nuklir (D8, C2)"
+4422,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASL8X0powVw,PLTN,Support,Negative,"Membantah argumen bahaya nuklir (D8, C4)"
+4425,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASLKqIcom6d,PLTN,Oppose,Negative,"Menyebut ketidakmampuan manusia merencanakan bencana (D3, C4)"
+4428,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASLQ8ZNExba,PLTN,Support,Positive,"Membantah argumen bahaya dengan data (D8, C2)"
+4431,Ugw8jO9mckjUHtmUPbp4AaABAg.ASI2rbMplaHASLYt6FhrjD,PLTN,Support,Negative,"Membantah argumen bahaya nuklir (D8, C4)"
+4434,UgwRoe9gAShn_fGvioN4AaABAg.ASI1eaCjSvqASITH4mEmX2,PLTN,Neutral,Neutral,"Membandingkan efisiensi nuklir dengan mesin pembakaran (D4, C3)"
+4437,UgwRoe9gAShn_fGvioN4AaABAg.ASI1eaCjSvqASIfyQQ4GDS,PLTN,Neutral,Neutral,"Membandingkan efisiensi nuklir dengan ICE (D4, C3)"
+4440,Ugy4wUViFUqyuApvZ3N4AaABAg.ASI0ZgZMTPmASI7HMQyWCg,PLTN,Neutral,Positive,"Menjelaskan teknis bahan bakar nuklir (D4, C2)"
+4443,Ugwtq0OZ-sTwalE0l6B4AaABAg.ASI0I0LAyJnASIWoiKskGU,PLTN,Neutral,Negative,"Pesimis soal kesiapan teknologi MSR (D6, C4)"
+4446,Ugz0Bd83GcnZE49jPN54AaABAg.ASI-oCk0hTJASINef3bvVk,PLTN,Neutral,Neutral,"Bertanya tentang teknis reaksi (D4, C3)"
+4449,Ugz0Bd83GcnZE49jPN54AaABAg.ASI-oCk0hTJASIKv4c9jz1,PLTN,Support,Positive,"Menyebut nuklir teknologi paling aman (D8, C2)"
+4452,Ugz0Bd83GcnZE49jPN54AaABAg.ASI-oCk0hTJASK_JMl-q7v,PLTN,Support,Positive,"Menyebut nuklir paling aman dan bersih (D2, C2)"
+4455,UgzPqKjhSlnMWnydpxd4AaABAg,PLTN,Neutral,Negative,"Menyoroti penggunaan nuklir di kapal (D4, C4)"
+4458,Ugz5WBV-TyMfqtlqm2p4AaABAg,PLTN,Support,Negative,"Menyebut masalah regulasi bukan teknologi (D4, C4)"
+4461,Ugz59SM5idQTubMfum14AaABAg,PLTN,Support,Negative,"Mendukung SMR meski ada kendala sistemik (D2, C4)"
 4464,UgzsHwYPgRS4KlClBnJ4AaABAg.ASHzsHkIpnKAXb1nvUILx4,PLTN,,,
 4467,UgzsHwYPgRS4KlClBnJ4AaABAg.ASHzsHkIpnKASIe4do_aEz,PLTN,,,
 4470,UgzsHwYPgRS4KlClBnJ4AaABAg.ASHzsHkIpnKASIX2qAaMUB,PLTN,,,
@@ -1761,10 +1761,10 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 5277,UgzmwduBRfNkrsCkVeF4AaABAg.A2BzXTbgA3FA58U2No8bmh,PLTN,Neutral,Neutral,Menjelaskan posisi nuklir secara realistis (D4/C3)
 5280,UgzmwduBRfNkrsCkVeF4AaABAg.A2BzXTbgA3FA65QYDjJFBa,PLTN,Neutral,Neutral,Analisis teknis mengenai ketergantungan energi hijau (D4/C3)
 5283,UgzmwduBRfNkrsCkVeF4AaABAg.A2BzXTbgA3FA9vxTJ0GASd,PLTN,Support,Neutral,Membantah argumen bahaya dengan fakta (D8/C3)
-5286,UgzmwduBRfNkrsCkVeF4AaABAg.A2BzXTbgA3FA9w52tywL5m,PLTN,,,
-5289,Ugz_yAYe4ZLJ5evFpql4AaABAg.A28GNcAWTF2AQMb_24uG6s,PLTN,,,
-5292,UgzI3nCtabYcaBZjjIp4AaABAg.A28D846L8-UA28NFP23Cpj,PLTN,,,
-5295,UgzI3nCtabYcaBZjjIp4AaABAg.A28D846L8-UA2CUC1JA1YZ,PLTN,,,
+5286,UgzmwduBRfNkrsCkVeF4AaABAg.A2BzXTbgA3FA9w52tywL5m,PLTN,Neutral,Neutral,"Memberi info teknis penyebab kerusakan tanpa menilai (A5, C3)"
+5289,Ugz_yAYe4ZLJ5evFpql4AaABAg.A28GNcAWTF2AQMb_24uG6s,PLTN,Support,Positive,"Membantah argumen bahaya dan membela operasional (D8, C2)"
+5292,UgzI3nCtabYcaBZjjIp4AaABAg.A28D846L8-UA28NFP23Cpj,PLTN,Neutral,Neutral,"Membahas biaya/teknis tanpa kesimpulan eksplisit (D4, C3)"
+5295,UgzI3nCtabYcaBZjjIp4AaABAg.A28D846L8-UA2CUC1JA1YZ,PLTN,Neutral,Positive,Menyebut manfaat biaya listrik rendah (C2) tapi tidak menilai PLTN
 5298,Ugwo--SMoGmT_Pmb4OF4AaABAg.AVW4qpCYtqoAVWGWDMGbCS,PLTN,Support,Neutral,"Membantah argumen bahaya radiasi (D8, C3)"
 5301,Ugwo--SMoGmT_Pmb4OF4AaABAg.AVW4qpCYtqoAVhIKMpQGzI,PLTN,Support,Positive,"Mendorong penggunaan reaktor thorium (D2, C2)"
 5304,Ugwo--SMoGmT_Pmb4OF4AaABAg.AVW4qpCYtqoAVXZpEu_Jrd,PLTN,Neutral,Neutral,"Membandingkan biaya/skala tanpa kesimpulan (D4, C3)"
@@ -1809,22 +1809,22 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 5421,Ugykg0Zm4pCyZvAI6I14AaABAg.9Ub3yd9OFB_9YBPe3EHtu5,PLTN,Support,Positive,"Mendukung teknologi baru dan menyebut manfaat (D2, C2)"
 5424,UgxJQ8F91f-9DTy5gwl4AaABAg.9U_8I8ZdNQy9VNmgVd42hA,PLTN,Neutral,Negative,"Menyoroti isu limbah tanpa kesimpulan (D4, C4)"
 5427,Ugw3CqaeL3D96Y0U5zl4AaABAg.9U_7xv3azPH9VNuxHGoUN3,PLTN,Neutral,Negative,"Menyoroti isu limbah tanpa kesimpulan (D4, C4)"
-5430,UgyPWQiqppHG3BbXEnl4AaABAg,PLTN,,,
-5433,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ922EH8N9ZwC,PLTN,,,
-5436,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ92SFzYfGOWr,PLTN,,,
-5439,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ922L4vocLZd,PLTN,,,
-5442,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ92K8GH27F3W,PLTN,,,
-5445,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ9I-C4boOAhl,PLTN,,,
-5448,Ugzhh8rO1g7NcIm_dph4AaABAg,PLTN,,,
-5451,UgwCuWT1qwSsZKEMZY14AaABAg,PLTN,,,
-5454,UgznfQgvukyWfppOwS54AaABAg.9KsUcQCmbZz9bFjWgtCZC9,PLTN,,,
-5457,UgznfQgvukyWfppOwS54AaABAg.9KsUcQCmbZz9YmW4TRWCyN,PLTN,,,
-5460,UgwJfWYfoi-C4omx9oR4AaABAg,PLTN,,,
-5463,UgxGEQpSds98VdjpyZB4AaABAg,PLTN,,,
-5466,UgzaGwEYllUAsNOOfot4AaABAg,PLTN,,,
-5469,UgyBcJ36htLxbEij4Qd4AaABAg,PLTN,,,
-5472,Ugz0jryGFZF7aNqDgn14AaABAg,PLTN,,,
-5475,UgyvhcW4L0U65sxAnix4AaABAg.92HaujAexIi9Jtpmz9k7np,PLTN,,,
+5430,UgyPWQiqppHG3BbXEnl4AaABAg,PLTN,Neutral,Neutral,"Membandingkan kebijakan tanpa menyatakan sikap (D9, C3)"
+5433,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ922EH8N9ZwC,PLTN,Oppose,Negative,"Menyebut manfaat tapi menolak karena risiko bahaya (D3, C4)"
+5436,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ92SFzYfGOWr,PLTN,Oppose,Negative,"Takut bencana tapi menyebut manfaat dan memberi syarat (D7, C4)"
+5439,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ922L4vocLZd,PLTN,Oppose,Negative,"Pesimis kesiapan dan menawarkan alternatif (D6, C4)"
+5442,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ92K8GH27F3W,PLTN,Neutral,Negative,"Menyoroti ketidakkonsistenan kebijakan dengan nada sinis (D9, C4)"
+5445,UgwnlYx4cjZ8SWnsAit4AaABAg.9226wbE-9MQ9I-C4boOAhl,PLTN,Oppose,Negative,"Menyarankan menghindari nuklir demi alternatif (D11, C4)"
+5448,Ugzhh8rO1g7NcIm_dph4AaABAg,PLTN,Oppose,Negative,"Menolak nuklir karena dampak buruk limbah (D3, C4)"
+5451,UgwCuWT1qwSsZKEMZY14AaABAg,PLTN,Oppose,Negative,"Menyebut kerumitan penanganan sebagai alasan tidak punya (D3, C4)"
+5454,UgznfQgvukyWfppOwS54AaABAg.9KsUcQCmbZz9bFjWgtCZC9,PLTN,Oppose,Negative,"Menolak karena takut bencana gempa (D7, C4)"
+5457,UgznfQgvukyWfppOwS54AaABAg.9KsUcQCmbZz9YmW4TRWCyN,PLTN,Support,Positive,"Membantah argumen biaya dengan menyebut manfaat murah (D8, C2)"
+5460,UgwJfWYfoi-C4omx9oR4AaABAg,PLTN,Neutral,Negative,"Kritik korupsi tanpa menolak pembangkit (D5, C4)"
+5463,UgxGEQpSds98VdjpyZB4AaABAg,PLTN,Oppose,Negative,"Menolak teknologi karena ketidakpastian keamanan (D3, C4)"
+5466,UgzaGwEYllUAsNOOfot4AaABAg,PLTN,Oppose,Negative,"Menolak karena kerentanan bencana alam (D3, C4)"
+5469,UgyBcJ36htLxbEij4Qd4AaABAg,PLTN,Oppose,Negative,"Menyuruh sadar/beralih ke alternatif (D11, C4)"
+5472,Ugz0jryGFZF7aNqDgn14AaABAg,PLTN,Neutral,Neutral,"Membandingkan kebijakan tanpa penilaian langsung (D9, C3)"
+5475,UgyvhcW4L0U65sxAnix4AaABAg.92HaujAexIi9Jtpmz9k7np,PLTN,Neutral,Negative,"Menyebut bahaya gempa tanpa kata jangan (D7, C4)"
 5478,Ugz9qBjTfTWolOAUi3N4AaABAg,PLTN,Neutral,Negative,Pesimis soal kesiapan/kemampuan tanpa bilang sebaiknya jangan (D6)
 5481,Ugwygvozz9FWdzyh6xR4AaABAg,PLTN,Neutral,Neutral,Memberi info/fakta tentang fasilitas limbah (D4)
 5484,UgxmTHwixc-Xq43fTiJ4AaABAg,PLTN,Support,Negative,Membantah argumen penolakan dengan nada mengejek (D8)
@@ -1944,23 +1944,23 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 5826,UgysI5twZv24Go-FiSF4AaABAg,PLTN,,,
 5829,Ugzi-HpC5kiWFSff2DF4AaABAg,PLTN,,,
 5832,UgwJfnlAum3XtXhmQwl4AaABAg,PLTN,,,
-5835,UgyIr_P2cYqy441YWzV4AaABAg.AFCOEn5LmrzAFe51wguJ8i,PLTN,,,
-5838,UgyIr_P2cYqy441YWzV4AaABAg.AFCOEn5LmrzAP_PyhWWOPc,PLTN,,,
-5841,UgzBGPf6-3Lz1rzSDtZ4AaABAg,PLTN,,,
-5844,UgyWggh8N29TNP83R1x4AaABAg,PLTN,,,
-5847,UgxawvEYeM7iGF1La8d4AaABAg,PLTN,,,
-5850,Ugxlxw_k_IFRhe56VJd4AaABAg,PLTN,,,
-5853,Ugx7IgsOvN9l255QBat4AaABAg,PLTN,,,
-5856,UgwM82_Mzfeztoehvsx4AaABAg,PLTN,,,
-5859,UgyLCNtIWHoCdKXvn8F4AaABAg,PLTN,,,
-5862,UgzjiaFutgiL02fRUed4AaABAg,PLTN,,,
-5865,UgzgDUsqn-hxVO2WkdJ4AaABAg,PLTN,,,
-5868,UgxB2BhWozis1RX5FPh4AaABAg,PLTN,,,
-5871,Ugyx01NydlwyFzcl3rN4AaABAg,PLTN,,,
-5874,UgxFl9GCvtmjaKfBj6d4AaABAg,PLTN,,,
-5877,UgxJZcMxxrs4joSxWgF4AaABAg,PLTN,,,
-5880,Ugy4uTQ2k-sh52qZ6yB4AaABAg.AFT3BqJA7mnASTgOQUedCJ,PLTN,,,
-5883,Ugy4uTQ2k-sh52qZ6yB4AaABAg.AFT3BqJA7mnAP_OezC9-fj,PLTN,,,
+5835,UgyIr_P2cYqy441YWzV4AaABAg.AFCOEn5LmrzAFe51wguJ8i,PLTN,Neutral,Neutral,"Bertanya tentang kondisi di Indonesia (D4, C3)"
+5838,UgyIr_P2cYqy441YWzV4AaABAg.AFCOEn5LmrzAP_PyhWWOPc,PLTN,Neutral,Negative,"Bertanya dan meminta solusi terkait radiasi (D4, C4)"
+5841,UgzBGPf6-3Lz1rzSDtZ4AaABAg,PLTN,Neutral,Negative,"Pertanyaan perbandingan bahaya (D4, C4)"
+5844,UgyWggh8N29TNP83R1x4AaABAg,PLTN,Neutral,Negative,"Komentar sarkas/sindiran tentang perusahaan (D13, C4)"
+5847,UgxawvEYeM7iGF1La8d4AaABAg,PLTN,Neutral,Negative,"Menyindir ketidakdisiplinan dalam menjalankan SOP (D13, C4)"
+5850,Ugxlxw_k_IFRhe56VJd4AaABAg,PLTN,Oppose,Negative,"Menyatakan belum saatnya karena SDM belum siap (D6, C4)"
+5853,Ugx7IgsOvN9l255QBat4AaABAg,PLTN,Neutral,Neutral,"Memberikan informasi teknis mengenai reflektor neutron (D4, C3)"
+5856,UgwM82_Mzfeztoehvsx4AaABAg,PLTN,Neutral,Neutral,"Pertanyaan perbandingan dosis radiasi (D4, C3)"
+5859,UgyLCNtIWHoCdKXvn8F4AaABAg,PLTN,Neutral,Negative,"Pesimis karena perilaku orang Indonesia (D6, C4)"
+5862,UgzjiaFutgiL02fRUed4AaABAg,PLTN,Oppose,Negative,"Menolak karena alasan korupsi dan kelalaian (D3, C4)"
+5865,UgzgDUsqn-hxVO2WkdJ4AaABAg,PLTN,Neutral,Negative,"Meminta pembahasan tentang bahaya obat radioaktif (D4, C4)"
+5868,UgxB2BhWozis1RX5FPh4AaABAg,PLTN,Neutral,Neutral,"Bertanya tentang asal bahan radioaktif (D4, C3)"
+5871,Ugyx01NydlwyFzcl3rN4AaABAg,PLTN,Neutral,Negative,"Sindiran mengenai kepemilikan uranium (D13, C4)"
+5874,UgxFl9GCvtmjaKfBj6d4AaABAg,PLTN,Neutral,Neutral,"Pertanyaan hipotetis mengenai teknisi (D4, C3)"
+5877,UgxJZcMxxrs4joSxWgF4AaABAg,PLTN,Neutral,Neutral,"Meminta penjelasan teori reaksi fusi (D4, C3)"
+5880,Ugy4uTQ2k-sh52qZ6yB4AaABAg.AFT3BqJA7mnASTgOQUedCJ,PLTN,Support,Positive,"Mendorong pembangunan PLTN untuk swasembada (D2, C2)"
+5883,Ugy4uTQ2k-sh52qZ6yB4AaABAg.AFT3BqJA7mnAP_OezC9-fj,PLTN,Oppose,Negative,"Menolak karena dampak bahaya bagi warga (D3, C4)"
 5886,Ugy4uTQ2k-sh52qZ6yB4AaABAg.AFT3BqJA7mnASU6VyCHHEP,PLTN,Neutral,Neutral,Memberi info bahwa permohonan sudah berjalan (D4)
 5889,Ugy4uTQ2k-sh52qZ6yB4AaABAg.AFT3BqJA7mnAPnE0ofRb8G,PLTN,Oppose,Negative,Pesimis soal kemampuan dan takut bencana (D6/D7)
 5892,UgwsT_V0XNmZ7VS8s7x4AaABAg,PLTN,Neutral,Negative,Menjelaskan bahaya radiasi dan kesalahan teknis (C4)
@@ -2150,7 +2150,7 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 6444,UgzngjS780oY4VKpT6R4AaABAg,PLTN,Neutral,Neutral,"Memberikan saran topik tanpa menilai (D4, C3)"
 6447,Ugz1huEH2Wr1_Zbv2vt4AaABAg.9qIAzGoesH99qJff5wN49L,PLTN,Neutral,Neutral,"Memberikan saran topik tanpa menilai (D4, C3)"
 6450,Ugz1huEH2Wr1_Zbv2vt4AaABAg.9qIAzGoesH99qNdMHYqwvV,PLTN,Neutral,Neutral,"Menyebutkan istilah teknis/kejadian tanpa menilai (D4, C3)"
-6453,UgwMXTpZuX9c-zuFvJx4AaABAg,PLTN,,,
+6453,UgwMXTpZuX9c-zuFvJx4AaABAg,PLTN,Support,Positive,Menyebut manfaat efisiensi dan distribusi (D2)
 6456,Ugzwj34TeNS_xjBjTI54AaABAg,PLTN,Neutral,Negative,"Kritik pengelola/pemimpin tanpa menolak pembangkit (D5, C4)"
 6459,UgyMdFbKcFdLFT3KXR94AaABAg,PLTN,Support,Positive,"Menyebut manfaat untuk pertahanan (D2, C2)"
 6462,UgwsjsUgslsoQh2G9ux4AaABAg,PLTN,Support,Positive,"Harapan memiliki nuklir untuk adidaya (D2, C2)"
@@ -2963,26 +2963,26 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 8883,UgyAHG_h9Xyauz7PY0h4AaABAg.AOyKBktYciMAP3qjepxJ3Q,PLTN,,,
 8886,UgxqypLzmSkVBoR7Zp14AaABAg,PLTN,,,
 8889,UgzBjA9jh7syAFkYJkp4AaABAg,PLTN,,,
-8892,UgyJ1H6QcLpqVceL43x4AaABAg.AOyIB9RVfTAAP9ACedjgNz,PLTN,,,
-8895,UgxXeTKbi6GcJK9bedd4AaABAg.AOy1daLT60RAP9ADV0uj2R,PLTN,,,
-8898,Ugx8huVhHgF4kJYzMFh4AaABAg.AOxTj6z_opEAP99lRlriBG,PLTN,,,
-8901,UgwsfoEM-1rNNHgQPRx4AaABAg,PLTN,,,
-8904,Ugx0-eLD7m2H6uJbvJl4AaABAg,PLTN,,,
-8907,UgwGYckGNypHxWM9mgV4AaABAg,PLTN,,,
-8910,UgxcvD0VXsbb-WaoptN4AaABAg,PLTN,,,
-8913,Ugx2agbj_5GT9goAYtZ4AaABAg.AOwp-T7HcTDAP9ALozgEMd,PLTN,,,
-8916,UgzZSm_7m41UjSrdWCF4AaABAg.AOwQz_bVPODAP99tboy68u,PLTN,,,
-8919,UgzDtQEgh631r3A-9aJ4AaABAg,PLTN,,,
-8922,Ugxk2xia5fiwydqByud4AaABAg.AOwCCiBRlg7AP99bsD7jdT,PLTN,,,
-8925,UgxQ5BKwtZ5OwZBDu3t4AaABAg.AOw3ahhVKwvAP9A7RNR6ub,PLTN,,,
-8928,UgyRvykViU32A7lGZkl4AaABAg.AOw16GIN6ZmAP99YmYSj9S,PLTN,,,
-8931,UgzbiokZlvOyWqtpG994AaABAg.AOvtL0zlBmgAP9AR2leAZB,PLTN,,,
-8934,UgxVyCRqdseFtofsAml4AaABAg,PLTN,,,
-8937,UgxQ90N08x7A6O4CT-J4AaABAg.AOvjhh5kKNAAP99jKsX9Kw,PLTN,,,
-8940,UgxyO4FWqQ7UMqGVGed4AaABAg,PLTN,,,
-8943,UgwVjcOcmZ1o18SE7qJ4AaABAg,PLTN,,,
-8946,Ugw9CfmPBEXK8owkYtx4AaABAg.AOuOJdP2JFxAOy0_Oa_cR0,PLTN,,,
-8949,Ugy9q3f6cBJBs94aO4R4AaABAg.AOu-Koiu3TmAOx1Yc6CPfE,PLTN,,,
+8892,UgyJ1H6QcLpqVceL43x4AaABAg.AOyIB9RVfTAAP9ACedjgNz,PLTN,Neutral,Negative,Kritik tata kelola tanpa menolak pembangkit (D5)
+8895,UgxXeTKbi6GcJK9bedd4AaABAg.AOy1daLT60RAP9ADV0uj2R,PLTN,Neutral,Neutral,Pesimis soal kesiapan teknologi/regulasi tanpa menolak (D6)
+8898,Ugx8huVhHgF4kJYzMFh4AaABAg.AOxTj6z_opEAP99lRlriBG,PLTN,Support,Positive,Menyebut manfaat SDA jika bebas korupsi (D2)
+8901,UgwsfoEM-1rNNHgQPRx4AaABAg,PLTN,Neutral,Neutral,Memberi info/fakta sejarah penelitian (D4)
+8904,Ugx0-eLD7m2H6uJbvJl4AaABAg,PLTN,Support,Positive,Mendorong penggunaan/eksploitasi (D2)
+8907,UgwGYckGNypHxWM9mgV4AaABAg,PLTN,Oppose,Negative,Menjadikan bahaya/korupsi sebagai alasan menolak (D3)
+8910,UgxcvD0VXsbb-WaoptN4AaABAg,PLTN,Oppose,Negative,Menyebut bahaya kerusakan lingkungan (D3)
+8913,Ugx2agbj_5GT9goAYtZ4AaABAg.AOwp-T7HcTDAP9ALozgEMd,PLTN,Support,Neutral,Dukungan bersyarat terkait jaminan lingkungan (D2)
+8916,UgzZSm_7m41UjSrdWCF4AaABAg.AOwQz_bVPODAP99tboy68u,PLTN,Neutral,Neutral,Kritik pemimpin tanpa menolak pembangkit (D5)
+8919,UgzDtQEgh631r3A-9aJ4AaABAg,PLTN,Neutral,Neutral,Menjelaskan fakta alam dan peran manusia (D4)
+8922,Ugxk2xia5fiwydqByud4AaABAg.AOwCCiBRlg7AP99bsD7jdT,PLTN,Support,Positive,Menyebut manfaat SDA jika kebijakan bijak (D2)
+8925,UgxQ5BKwtZ5OwZBDu3t4AaABAg.AOw3ahhVKwvAP9A7RNR6ub,PLTN,Oppose,Neutral,Menyatakan belum saatnya karena belum siap (D6)
+8928,UgyRvykViU32A7lGZkl4AaABAg.AOw16GIN6ZmAP99YmYSj9S,PLTN,Neutral,Neutral,Menjelaskan status riset saat ini (D4)
+8931,UgzbiokZlvOyWqtpG994AaABAg.AOvtL0zlBmgAP9AR2leAZB,PLTN,Support,Positive,Dukungan bersyarat untuk kesejahteraan lokal (D2)
+8934,UgxVyCRqdseFtofsAml4AaABAg,PLTN,Support,Neutral,Dukungan bersyarat dengan syarat ketat (D2)
+8937,UgxQ90N08x7A6O4CT-J4AaABAg.AOvjhh5kKNAAP99jKsX9Kw,PLTN,Oppose,Negative,Menyoroti risiko kerusakan ekosistem (D3)
+8940,UgxyO4FWqQ7UMqGVGed4AaABAg,PLTN,Neutral,Negative,Memberi info keterlambatan Indonesia (D4)
+8943,UgwVjcOcmZ1o18SE7qJ4AaABAg,PLTN,Oppose,Negative,Menolak karena alasan bencana/dosa (D3)
+8946,Ugw9CfmPBEXK8owkYtx4AaABAg.AOuOJdP2JFxAOy0_Oa_cR0,PLTN,Oppose,Negative,Menyebut bahaya salah kendali (D3)
+8949,Ugy9q3f6cBJBs94aO4R4AaABAg.AOu-Koiu3TmAOx1Yc6CPfE,PLTN,Support,Neutral,Mendorong BUMN melanjutkan eksplorasi (D2)
 8952,UgwRyDjo-1Vm3wguH2Z4AaABAg,PLTN,Support,Positive,Menyebut bom hidrogen sebagai bentuk dukungan/keinginan (D2)
 8955,UgwZLlO9YRirDQDSAkd4AaABAg,PLTN,Oppose,Negative,Menolak karena kerusakan alam (D3)
 8958,Ugzi1PbeZhpxFUuW7nt4AaABAg,PLTN,Oppose,Negative,Menolak karena dampak lingkungan dan sosial (D3)
@@ -3737,11 +3737,11 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 11205,UgzJ_2axYPORSVI82FJ4AaABAg.9UH7GHalXSp9UIwCC2l4lf,PLTU,Neutral,Negative,"Kritik pengelola/pasar tanpa menolak pembangkit (D5, C4)"
 11208,UgymP0COCEudMvmj9h94AaABAg,PLTU,Neutral,Negative,"Pesimis soal krisis listrik (D6, C4)"
 11211,Ugzbks1Eclxn8lrTp694AaABAg,PLTU,Neutral,Negative,"Menyindir alasan pensiun dini (D13, C4)"
-11214,Ugw3HuTqzMcM5zq_xCp4AaABAg.9UH6AtA8YL_9UH9qdWuzIJ,PLTU,,,
-11217,UgymP0COCEudMvmj9h94AaABAg.9UH5aoB2h419UHI0BSHleO,PLTU,,,
-11220,UgxElNFqaYA4g1Fz5vx4AaABAg.9UH5D7WK8Wr9UH8t6rS-JA,PLTU,,,
-11223,Ugzbks1Eclxn8lrTp694AaABAg.9UH2NMC-Xua9UHAqA1DWri,PLTU,,,
-11226,Ugwc0C6ULOOY9jxWB9R4AaABAg.9UH1RD_fHvR9UH2dzXQPEX,PLTU,,,
+11214,Ugw3HuTqzMcM5zq_xCp4AaABAg.9UH6AtA8YL_9UH9qdWuzIJ,PLTU,Neutral,Positive,"Menyarankan ekspor batu bara sebagai keuntungan, tidak menolak PLTU (D13/A5)"
+11217,UgymP0COCEudMvmj9h94AaABAg.9UH5aoB2h419UHI0BSHleO,PLTU,Neutral,Neutral,"Menolak PLTN, tidak menyatakan posisi terhadap PLTU (D10/A5)"
+11220,UgxElNFqaYA4g1Fz5vx4AaABAg.9UH5D7WK8Wr9UH8t6rS-JA,PLTU,Support,Positive,Membela kebijakan pensiun dini sebagai hal menguntungkan (D2/D8)
+11223,Ugzbks1Eclxn8lrTp694AaABAg.9UH2NMC-Xua9UHAqA1DWri,PLTU,Neutral,Neutral,"Menjelaskan alasan permintaan batu bara, tanpa menilai (D4)"
+11226,Ugwc0C6ULOOY9jxWB9R4AaABAg.9UH1RD_fHvR9UH2dzXQPEX,PLTU,Neutral,Negative,"Bertanya/menantang cakupan energi, tidak menilai (D4)"
 11229,UgwAtTmUKUM8D_k07It4AaABAg,PLTU,Neutral,Neutral,"Bertanya tentang arah kebijakan (D4, C3)"
 11232,UgwQOeRl7fyw-c-9Dt14AaABAg,PLTU,Oppose,Negative,"Menyebut PLTU penyebab polusi (D3, C4)"
 11235,Ugx3nqwaC9E67Sx-myF4AaABAg,PLTU,Neutral,Neutral,"Bertanya tentang dampak pasar (D4, C3)"
@@ -3761,7 +3761,7 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 11277,UgxrwhFdHa7mjAnmwNB4AaABAg,PLTU,Neutral,Negative,"Menyindir keterlambatan setop PLTU (D13, C4)"
 11280,UgwSZpqLgAKQpoAyYRB4AaABAg,PLTU,Oppose,Negative,"Menolak transisi karena batu bara lebih murah (D3, C4)"
 11283,Ugwp2PTnVevaaghKvZN4AaABAg.9iY-MVS7IQU9iY7HEfTv88,PLTU,Neutral,Neutral,"Memberi info pasokan energi (D4, C3)"
-11286,UgwwncwuN-MvVhhv36F4AaABAg,PLTU,,,
+11286,UgwwncwuN-MvVhhv36F4AaABAg,PLTU,Neutral,Negative,Menyebut kesulitan transisi energi (D4)
 11289,UgwDkFelgmWbpcgSbpB4AaABAg,PLTU,,,
 11292,UgzG6CFFc0IzakWAgT14AaABAg,PLTU,,,
 11295,UgyT1v1Vru5DLBBlzRR4AaABAg,PLTU,Neutral,Negative,Sarkasme mengenai penggunaan batu bara (C4)
@@ -3785,21 +3785,21 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 11349,UgwRZvaB1ipV3FfgNTV4AaABAg,PLTU,Oppose,Positive,Mendukung pengurangan polusi dan pemanasan global (D11/D2)
 11352,UgzD4cWaI4uUH7HHH7p4AaABAg,PLTU,Support,Negative,Menilai pensiun dini tidak sesuai kemampuan/biaya (D6)
 11355,UgxKmKkCnjUIq_cQYhZ4AaABAg,PLTU,Support,Positive,Mendukung konversi batu bara menjadi gas (D12)
-11358,UgyvuHKIH3DUkgbefvZ4AaABAg,PLTU,,,
-11361,UgywrZsx9nndPK-NJX14AaABAg,PLTU,,,
-11364,UgzjcXYOdRcoQ-kvX754AaABAg,PLTU,,,
-11367,UgxSuF6GVJWzEPdrbTZ4AaABAg,PLTU,,,
-11370,UgztzmY7pKlqdSbjd614AaABAg.9PKDhKoSuQb9TUQUS8OJMN,PLTU,,,
-11373,UgyV6DGOQHUZ2yMGEft4AaABAg,PLTU,,,
-11376,UgzUY6Y-jRuOFs9GYG54AaABAg,PLTU,,,
-11379,Ugw3KIB0Jx8cPjVxOhV4AaABAg,PLTU,,,
-11382,UgyRsd0n31GYbagVVdF4AaABAg,PLTU,,,
-11385,UgxvByo6CVmfGRiYP7N4AaABAg,PLTU,,,
-11388,Ugy2SlWsmu3hZ_Z-q4R4AaABAg,PLTU,,,
-11391,UgzGqiAeeQGUwPdiiR14AaABAg,PLTU,,,
-11394,UgyGwDuNA1v_4zHGRvN4AaABAg,PLTU,,,
-11397,Ugxd7NHo0s8ggqt7bdh4AaABAg.9OXxZfQXM9A9OZtct4aE32,PLTU,,,
-11400,Ugzn_xF-qYWqqMLmSTV4AaABAg.9OVCajxA0699OdQPJgpCeP,PLTU,,,
+11358,UgyvuHKIH3DUkgbefvZ4AaABAg,PLTU,Neutral,Negative,Menyoroti ketidakkonsistenan pernyataan pejabat (D9)
+11361,UgywrZsx9nndPK-NJX14AaABAg,PLTU,Support,Negative,Menolak pensiun PLTU karena alasan ekonomi/industri (D2/D11)
+11364,UgzjcXYOdRcoQ-kvX754AaABAg,PLTU,Neutral,Negative,Umpatan/makian terhadap mafia batubara (C4)
+11367,UgxSuF6GVJWzEPdrbTZ4AaABAg,PLTU,Support,Negative,Menolak pensiun karena batubara paling murah (D2)
+11370,UgztzmY7pKlqdSbjd614AaABAg.9PKDhKoSuQb9TUQUS8OJMN,PLTU,Support,Neutral,Menjelaskan kelemahan EBT dibanding batubara (D11/D4)
+11373,UgyV6DGOQHUZ2yMGEft4AaABAg,PLTU,Oppose,Neutral,Menuntut keadilan dengan menghentikan semua jenis PLTU (D3/D11)
+11376,UgzUY6Y-jRuOFs9GYG54AaABAg,PLTU,Oppose,Neutral,"Menyarankan ganti EBT, berarti menolak PLTU (D11)"
+11379,Ugw3KIB0Jx8cPjVxOhV4AaABAg,PLTU,Neutral,Neutral,Memberi info teknis/fakta tentang super critical (D4)
+11382,UgyRsd0n31GYbagVVdF4AaABAg,PLTU,Neutral,Negative,Mempertanyakan investasi karena rencana penghentian (D9/D13)
+11385,UgxvByo6CVmfGRiYP7N4AaABAg,PLTU,Oppose,Neutral,"Menyarankan ganti ke PLTN, berarti menolak PLTU (D11)"
+11388,Ugy2SlWsmu3hZ_Z-q4R4AaABAg,PLTU,Support,Negative,Membela PLTU karena alasan murah (D2/D8)
+11391,UgzGqiAeeQGUwPdiiR14AaABAg,PLTU,Support,Neutral,Membantah alasan umur untuk menghentikan PLTU (D8)
+11394,UgyGwDuNA1v_4zHGRvN4AaABAg,PLTU,Neutral,Negative,Menyatakan kekhawatiran nasib pekerja (C4)
+11397,Ugxd7NHo0s8ggqt7bdh4AaABAg.9OXxZfQXM9A9OZtct4aE32,PLTU,Neutral,Negative,Menantang/mengejek pengetahuan komentator lain (C8)
+11400,Ugzn_xF-qYWqqMLmSTV4AaABAg.9OVCajxA0699OdQPJgpCeP,PLTU,Neutral,Neutral,Memberi info teknis kontrak swasta-PLN (D4)
 11403,UgxkfW5skwhXXMEJFdF4AaABAg,PLTU,Neutral,Negative,Menyoroti ketidakkonsistenan kebijakan pembangunan (D9)
 11406,UgxN1bMfzARbTK92ChR4AaABAg,PLTU,Oppose,Negative,Menyebut dampak lingkungan/kesehatan sebagai alasan (D3)
 11409,UgxpO1XPeV9PRakXNc54AaABAg,PLTU,Neutral,Neutral,Bertanya tentang kepemilikan/pengelola tanpa menilai (D4)
