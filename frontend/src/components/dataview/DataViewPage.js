@@ -9,6 +9,7 @@
  *
  * Susunan halaman:
  *   DashboardHeader → logo, tombol PLTU/PLTN, Export CSV, Back to Dashboard
+ *   ModelInfo       → model LLM yang dipakai (sama seperti di dashboard)
  *   DatasetSection  → satu blok per jenis pembangkit (judul, filter, tabel)
  *   footer
  *
@@ -23,6 +24,7 @@ import { PLANT_TYPES, PLATFORMS, queryToFilter } from "@/lib/analysisFilter";
 import { EMPTY_DATASET_FILTER, buildCsv, downloadCsv, filterRows } from "@/lib/dataset";
 import useSectionNav from "@/lib/useSectionNav";
 import DashboardHeader, { HeaderAction } from "@/components/dashboard/DashboardHeader";
+import ModelInfo from "@/components/dashboard/ModelInfo";
 import dashboardStyles from "@/components/dashboard/dashboard.module.css";
 import DatasetSection from "./DatasetSection";
 import styles from "./dataview.module.css";
@@ -121,6 +123,7 @@ export default function DataViewPage() {
         </div>
       ) : (
         <main className={styles.main}>
+          <ModelInfo />
           {sections.map((type) => (
             <DatasetSection
               key={type.value}

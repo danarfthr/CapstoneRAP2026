@@ -3,18 +3,23 @@
  *
  * Dibuka dari tombol "Start Analysis" di landing. User memilih:
  *   - model LLM (default Gemma; klik nama model → advanced settings untuk
- *     memilih provider lain + API key, lihat modelConfig.js)
+ *     memilih provider + API key + model, lihat modelConfig.js)
  *   - jenis pembangkit (PLTU / PLTN)
  *   - platform (Youtube / News)
  *   - rentang tanggal (From–To) ATAU pilihan cepat (3 bulan / 6 bulan / semua)
  *
  * State filter hidup di dalam modal ini, jadi saat modal ditutup (Cancel/X/klik
  * di luar) semuanya otomatis ter-reset. "Apply Selection" memanggil
- * onApply(filter, modelConfig). Pilihan model disimpan per sesi (sessionStorage).
+ * onApply(filter, modelConfig, { needsProcessing }).
  *
  * Provider non-default: API key dicek dulu lewat POST /api/validate-key.
  * Kalau salah / provider tidak bisa dihubungi, muncul kotak error di panel
  * advanced settings dan pop-up tidak lanjut.
+ *
+ * Model yang sudah pernah dianalisis (GET /api/models) → hasil langsung tampil,
+ * pilihan model disimpan untuk sesi ini. Model baru → needsProcessing = true,
+ * landing mengarahkan ke halaman /request (estimasi ±24 jam) dan model yang
+ * sedang dipakai TIDAK diganti.
  */
 "use client";
 
@@ -26,41 +31,84 @@ import {
   TIME_RANGES,
 } from "@/lib/analysisFilter";
 import {
+  DEFAULT_MODEL_ID,
   DEFAULT_PROVIDER,
   LLM_PROVIDERS,
+  NEW_MODEL_ESTIMATE_HOURS,
   defaultModelLabel,
+  findModel,
   findProvider,
+  isAnalyzed,
+  isKnownModel,
   isModelConfigValid,
   loadModelConfig,
+  modelDisplayName,
   saveModelConfig,
 } from "./modelConfig";
 import styles from "./popup.module.css";
 
+// Kalau /api/models gagal, anggap hanya model default yang sudah dianalisis
+const FALLBACK_ANALYZED = [{ provider: DEFAULT_PROVIDER, model: DEFAULT_MODEL_ID }];
+
 export default function AnalysisFilterModal({ onApply, onClose }) {
   const [filter, setFilter] = useState(DEFAULT_FILTER);
   const [modelConfig, setModelConfig] = useState(loadModelConfig);
+  const [analyzed, setAnalyzed] = useState(null); // null = masih dimuat
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
   const [keyError, setKeyError] = useState("");
   const checkRef = useRef(null);
+
   const hasType = filter.types.length > 0;
   const hasModel = isModelConfigValid(modelConfig);
-  const canApply = hasType && hasModel && !isChecking;
+  const needsProcessing = analyzed !== null && !isAnalyzed(analyzed, modelConfig);
+  const canApply = hasType && hasModel && analyzed !== null && !isChecking;
   const hint = !hasType
     ? "Pilih PLTU dan/atau PLTN"
     : !hasModel
       ? `Masukkan API key ${findProvider(modelConfig.provider).name}`
       : "";
 
-  // Ganti provider / ketik ulang key → error lama dihapus
+  // Ambil daftar model yang sudah pernah dipakai untuk analisis
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/models")
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return response.json();
+      })
+      .then((result) => {
+        if (!cancelled) setAnalyzed(Array.isArray(result.analyzed) ? result.analyzed : FALLBACK_ANALYZED);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Failed to fetch analyzed models:", err);
+        setAnalyzed(FALLBACK_ANALYZED);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Ganti provider / model / ketik ulang key → error lama dihapus
   const changeModelConfig = (config) => {
     setModelConfig(config);
     setKeyError("");
   };
 
+  const finish = () => {
+    if (needsProcessing) {
+      // Model baru: jangan ganti model yang sedang dipakai, jangan bawa API key
+      const { provider, model } = modelConfig;
+      onApply(filter, { provider, model }, { needsProcessing: true });
+    } else {
+      onApply(filter, saveModelConfig(modelConfig), { needsProcessing: false });
+    }
+  };
+
   const handleApply = async () => {
     if (modelConfig.provider === DEFAULT_PROVIDER) {
-      onApply(filter, saveModelConfig(modelConfig));
+      finish();
       return;
     }
 
@@ -74,7 +122,7 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
       const response = await fetch("/api/validate-key", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(modelConfig),
+        body: JSON.stringify({ provider: modelConfig.provider, apiKey: modelConfig.apiKey }),
         signal: controller.signal,
       });
       result = await response.json();
@@ -87,14 +135,14 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
     setIsChecking(false);
 
     if (result.status === "valid") {
-      onApply(filter, saveModelConfig(modelConfig));
+      finish();
     } else {
       setKeyError(result.message || "Couldn't verify the API key. Try again.");
       setIsAdvancedOpen(true);
     }
   };
 
-  // Pop-up ditutup saat pengecekan berjalan → batalkan, jangan lanjut ke loading
+  // Pop-up ditutup saat pengecekan berjalan → batalkan, jangan pindah halaman
   useEffect(() => () => checkRef.current?.abort(), []);
 
   // Tutup pop-up dengan tombol Escape
@@ -156,6 +204,8 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
         <ModelSelector
           config={modelConfig}
           onChange={changeModelConfig}
+          analyzed={analyzed}
+          needsProcessing={needsProcessing}
           isOpen={isAdvancedOpen}
           onToggle={() => setIsAdvancedOpen((open) => !open)}
           error={keyError}
@@ -206,7 +256,7 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
             disabled={!canApply}
             aria-busy={isChecking}
           >
-            {isChecking ? "Checking key…" : "Apply Selection"}
+            {isChecking ? "Checking key…" : needsProcessing ? "Request Analysis" : "Apply Selection"}
           </button>
         </div>
       </div>
@@ -216,23 +266,39 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
 
 /**
  * Baris "Model": menampilkan model yang dipakai. Diklik → panel advanced
- * settings terbuka untuk memilih LLM provider dan mengisi API key.
+ * settings: model yang sudah dianalisis, LLM provider, API key, dan model.
  */
-function ModelSelector({ config, onChange, isOpen, onToggle, error, disabled }) {
+function ModelSelector({ config, onChange, analyzed, needsProcessing, isOpen, onToggle, error, disabled }) {
   const [showKey, setShowKey] = useState(false);
   const panelId = useId();
   const providerId = useId();
   const keyId = useId();
+  const modelId = useId();
   const errorId = useId();
+  const noticeId = useId();
 
   const isDefault = config.provider === DEFAULT_PROVIDER;
   const provider = findProvider(config.provider);
-  const modelName = isDefault ? defaultModelLabel() : provider.name;
+  const modelName = modelDisplayName(config);
+
+  // Model yang sudah dianalisis & ada di katalog (untuk chip "Analyzed models")
+  const analyzedModels = (analyzed ?? []).filter((entry) => isKnownModel(entry.provider, entry.model));
+
+  // Dropdown model: yang sudah dianalisis ditampilkan duluan
+  const providerModels = provider.models;
+  const readyModels = analyzed ? providerModels.filter((model) => isAnalyzed(analyzed, { provider: provider.value, model: model.value })) : [];
+  const newModels = providerModels.filter((model) => !readyModels.includes(model));
 
   const setProvider = (value) => {
     // Ganti provider → kosongkan key lama supaya tidak terkirim ke provider lain
-    onChange({ provider: value, apiKey: "" });
+    onChange({ provider: value, model: findProvider(value).models[0].value, apiKey: "" });
     setShowKey(false);
+  };
+
+  const pickAnalyzed = (entry) => {
+    const sameProvider = entry.provider === config.provider;
+    onChange({ provider: entry.provider, model: entry.model, apiKey: sameProvider ? config.apiKey : "" });
+    if (!sameProvider) setShowKey(false);
   };
 
   return (
@@ -246,14 +312,7 @@ function ModelSelector({ config, onChange, isOpen, onToggle, error, disabled }) 
         onClick={onToggle}
       >
         <span className={styles.modelIcon} aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <SparkleIcon />
         </span>
         <span className={styles.modelName}>{modelName}</span>
         <span className={`${styles.modelBadge} ${isDefault ? "" : styles.modelBadgeCustom}`}>
@@ -287,6 +346,41 @@ function ModelSelector({ config, onChange, isOpen, onToggle, error, disabled }) 
               <span>{error}</span>
             </div>
           )}
+
+          {/* Model yang sudah pernah dipakai — hasilnya langsung bisa dilihat */}
+          <div className={styles.analyzedGroup} role="group" aria-label="Analyzed models">
+            <span className={styles.label}>Analyzed models</span>
+            <p className={styles.fieldHelp}>Results are ready — pick one to view them right away.</p>
+            {analyzed === null ? (
+              <p className={styles.fieldHelp}>Loading models…</p>
+            ) : (
+              <div className={styles.chipGroup}>
+                {analyzedModels.map((entry) => {
+                  const active = entry.provider === config.provider && entry.model === config.model;
+                  const isDefaultEntry = entry.provider === DEFAULT_PROVIDER;
+                  return (
+                    <button
+                      key={`${entry.provider}:${entry.model}`}
+                      type="button"
+                      className={`${styles.chip} ${active ? styles.chipActive : ""}`}
+                      aria-pressed={active}
+                      onClick={() => pickAnalyzed(entry)}
+                      disabled={disabled}
+                    >
+                      {modelDisplayName(entry)}
+                      <span className={styles.chipMeta}>
+                        {isDefaultEntry ? "Default" : findProvider(entry.provider).name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className={styles.advancedDivider} role="presentation">
+            <span>or choose a provider</span>
+          </div>
 
           <label className={styles.label} htmlFor={providerId}>
             LLM Provider
@@ -335,6 +429,53 @@ function ModelSelector({ config, onChange, isOpen, onToggle, error, disabled }) 
                   {showKey ? "Hide" : "Show"}
                 </button>
               </div>
+
+              <label className={`${styles.label} ${styles.advancedFieldLabel}`} htmlFor={modelId}>
+                Model
+              </label>
+              <div className={styles.selectWrapper}>
+                <select
+                  id={modelId}
+                  className={`${styles.textInput} ${styles.select}`}
+                  value={findModel(config.provider, config.model).value}
+                  onChange={(event) => onChange({ ...config, model: event.target.value })}
+                  disabled={disabled}
+                  aria-describedby={needsProcessing ? noticeId : undefined}
+                >
+                  {readyModels.length > 0 && (
+                    <optgroup label="Analyzed — results ready">
+                      {readyModels.map((model) => (
+                        <option key={model.value} value={model.value}>
+                          {model.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {newModels.length > 0 && (
+                    <optgroup label={`Not analyzed yet — about ${NEW_MODEL_ESTIMATE_HOURS} hours`}>
+                      {newModels.map((model) => (
+                        <option key={model.value} value={model.value}>
+                          {model.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+
+              {needsProcessing && (
+                <div id={noticeId} className={styles.noticeBox}>
+                  <ClockIcon />
+                  <div>
+                    <p className={styles.noticeTitle}>{modelName} hasn&apos;t been used for this analysis yet</p>
+                    <p>
+                      We&apos;ll process the data with this model first. Results are usually ready in
+                      about {NEW_MODEL_ESTIMATE_HOURS} hours — you&apos;ll get a confirmation once your
+                      request is submitted.
+                    </p>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -357,6 +498,28 @@ function ModelSelector({ config, onChange, isOpen, onToggle, error, disabled }) 
         </div>
       )}
     </div>
+  );
+}
+
+function SparkleIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ClockIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M10 6v4.25l2.75 1.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 

@@ -4,12 +4,13 @@
  * Mengecek apakah API key LLM yang dimasukkan user di pop-up benar.
  * Dipanggil saat "Apply Selection" ditekan dengan provider non-default.
  *
- * Body   : { "provider": "mistral" | "openai" | "anthropic" | "google", "apiKey": "..." }
+ * Body   : { "provider": "mistral" | "openai" | "anthropic" | "google" | "openrouter", "apiKey": "..." }
  * Respons: { "status": "valid" | "invalid" | "error", "message"?: "..." }
  *
- * Caranya: memanggil endpoint "list models" milik provider. Endpoint ini gratis
- * (tidak memakai token). Dicek dari server, bukan dari browser, karena beberapa
- * provider memblokir request langsung dari browser (CORS).
+ * Caranya: memanggil endpoint "list models" milik provider (OpenRouter: endpoint
+ * info key, karena daftar modelnya publik). Endpoint ini gratis (tidak memakai
+ * token). Dicek dari server, bukan dari browser, karena beberapa provider
+ * memblokir request langsung dari browser (CORS).
  *
  * API key TIDAK disimpan dan TIDAK ditulis ke log.
  */
@@ -41,6 +42,10 @@ const PROVIDERS = {
       "https://generativelanguage.googleapis.com/v1beta/models",
       { headers: { "x-goog-api-key": key } },
     ],
+  },
+  openrouter: {
+    name: "OpenRouter",
+    request: (key) => ["https://openrouter.ai/api/v1/key", { headers: { Authorization: `Bearer ${key}` } }],
   },
 };
 

@@ -1,33 +1,38 @@
 /**
- * ModelInfo — Kotak kecil di atas section PLTU/PLTN yang menunjukkan model LLM
- * yang dipakai, sesuai pilihan di pop-up (default Gemma, atau provider lain
- * seperti Anthropic/OpenAI/Mistral/Google dengan API key sendiri).
+ * ModelInfo — Kotak kecil di atas konten yang menunjukkan model LLM yang dipakai,
+ * sesuai pilihan di pop-up (default Gemma, atau model lain seperti Claude
+ * Sonnet 5.5 / GPT-6.2 Sol dengan API key sendiri).
+ * Dipakai di Dashboard dan Data View.
  *
  * Pilihan dibaca dari sessionStorage lewat loadModelConfig() di
- * components/popup/modelConfig.js. Hanya nama provider yang dibaca —
+ * components/popup/modelConfig.js. Hanya provider & model yang dibaca —
  * API key tidak pernah ditampilkan.
  */
 "use client";
 
 import { useSyncExternalStore } from "react";
 import {
+  DEFAULT_MODEL_ID,
   DEFAULT_PROVIDER,
-  defaultModelLabel,
-  findProvider,
   loadModelConfig,
+  modelDisplayName,
 } from "@/components/popup/modelConfig";
 import styles from "./dashboard.module.css";
 
 // sessionStorage tidak ada di server → server merender default dulu,
 // lalu client menyesuaikan setelah hydration (tanpa mismatch).
+// Snapshot berupa string "provider|model" supaya nilainya stabil antar render.
 const subscribe = () => () => {};
-const getProvider = () => loadModelConfig().provider;
-const getServerProvider = () => DEFAULT_PROVIDER;
+const getSnapshot = () => {
+  const { provider, model } = loadModelConfig();
+  return `${provider}|${model}`;
+};
+const getServerSnapshot = () => `${DEFAULT_PROVIDER}|${DEFAULT_MODEL_ID}`;
 
 export default function ModelInfo() {
-  const providerValue = useSyncExternalStore(subscribe, getProvider, getServerProvider);
-  const isDefault = providerValue === DEFAULT_PROVIDER;
-  const modelName = isDefault ? defaultModelLabel() : findProvider(providerValue).name;
+  const [provider, model] = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot).split("|");
+  const isDefault = provider === DEFAULT_PROVIDER;
+  const modelName = modelDisplayName({ provider, model });
 
   return (
     <div className={styles.modelInfo} role="status" aria-label={`Model in use: ${modelName}`}>
