@@ -134,6 +134,312 @@
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
 }
 
+/* ---------- Model LLM (tombol + advanced settings) ---------- */
+.modelButton {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.modelButton:hover {
+  border-color: var(--color-text-faint);
+}
+
+.modelButton:focus-visible {
+  outline: none;
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.modelButtonOpen {
+  border-color: var(--color-accent);
+}
+
+.modelIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+
+.modelName {
+  font-weight: 600;
+}
+
+.modelBadge {
+  padding: 0.125rem 0.5rem;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-full);
+}
+
+.modelBadgeCustom {
+  color: var(--color-surface);
+  background: var(--color-accent);
+}
+
+.modelAction {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.modelButton:hover .modelAction {
+  color: var(--color-text-primary);
+}
+
+.modelChevron {
+  transition: transform var(--transition-fast);
+}
+
+.modelButtonOpen .modelChevron {
+  transform: rotate(180deg);
+}
+
+.advancedPanel {
+  margin-top: var(--spacing-sm);
+  padding: var(--spacing-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  animation: panelSlideDown 0.2s ease forwards;
+}
+
+.advancedTitle {
+  display: block;
+  margin-bottom: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+.advancedFieldLabel {
+  margin-top: var(--spacing-md);
+}
+
+.textInput {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.textInput::placeholder {
+  color: var(--color-text-faint);
+}
+
+.textInput:focus {
+  border-color: var(--color-focus);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.textInput:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  cursor: not-allowed;
+}
+
+/* Key salah → border merah (warna dari token sentimen negatif) */
+.textInputError,
+.textInputError:focus {
+  border-color: var(--color-negative-border);
+}
+
+.textInputError:focus {
+  box-shadow: 0 0 0 3px rgba(226, 83, 83, 0.12);
+}
+
+.errorBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+  padding: 0.625rem 0.875rem;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  color: var(--color-negative-text);
+  background: var(--color-negative-bg);
+  border: 1px solid var(--color-negative-border);
+  border-radius: var(--radius-md);
+  animation: panelSlideDown 0.2s ease forwards;
+}
+
+.errorBox svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.selectWrapper {
+  position: relative;
+}
+
+/* Panah dropdown custom (panah bawaan browser disembunyikan) */
+.selectWrapper::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.95rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.75px solid var(--color-text-muted);
+  border-bottom: 1.75px solid var(--color-text-muted);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+.select {
+  padding-right: 2.5rem;
+  appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.keyWrapper {
+  position: relative;
+}
+
+.keyInput {
+  padding-right: 4.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.keyToggle {
+  position: absolute;
+  top: 50%;
+  right: 0.375rem;
+  padding: 0.3rem 0.625rem;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border-radius: var(--radius-sm);
+  transform: translateY(-50%);
+  transition: all var(--transition-fast);
+}
+
+.keyToggle:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-muted);
+}
+
+.advancedNote {
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.resetButton {
+  margin-top: var(--spacing-xs);
+  padding: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color var(--transition-fast);
+}
+
+.resetButton:hover {
+  color: var(--color-text-primary);
+}
+
+/* Daftar model yang sudah dianalisis (chip, sama seperti chip PLTU/PLTN) */
+.analyzedGroup {
+  margin-bottom: var(--spacing-md);
+}
+
+.fieldHelp {
+  margin: calc(var(--spacing-sm) * -0.5) 0 var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.chipMeta {
+  margin-left: 0.375rem;
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Garis pemisah "or choose a provider" */
+.advancedDivider {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+}
+
+.advancedDivider::before,
+.advancedDivider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-border);
+}
+
+/* Info: model belum pernah dianalisis (warna dari token "positive" biru muda) */
+.noticeBox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-sm);
+  padding: 0.75rem 0.875rem;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  color: var(--color-positive-text);
+  background: rgba(213, 226, 255, 0.45);
+  border: 1px solid var(--color-positive);
+  border-radius: var(--radius-md);
+  animation: panelSlideDown 0.2s ease forwards;
+}
+
+.noticeBox svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.noticeTitle {
+  margin-bottom: 0.125rem;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
 /* ---------- Tombol aksi ---------- */
 .actions {
   display: flex;
@@ -201,6 +507,17 @@
   }
   to {
     opacity: 1;
+  }
+}
+
+@keyframes panelSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
