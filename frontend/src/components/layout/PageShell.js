@@ -28,9 +28,9 @@ export default function PageShell({ animateFooter = false, children, overlay }) 
       <footer className={`${styles.footer} ${animateFooter ? styles.footerAnimated : ""}`}>
         <div className={styles.footerInner}>
           <p className={styles.footerText}>
-            Sentiment insights from public online discussions
+            SentimentLens © 2026 — Proyek Capstone RAP | Ilmu Komputer, FMIPA,
+            Universitas Gadjah Mada
           </p>
-          <span className={styles.footerText}>© 2024 Research Insight Lab</span>
         </div>
       </footer>
 
