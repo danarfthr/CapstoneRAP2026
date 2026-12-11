@@ -1,0 +1,165 @@
+/* ============================================================================
+ * REQUEST — konfirmasi permintaan analisis dengan model baru ("/request")
+ * Background, navbar & footer ada di components/layout/layout.module.css
+ * Ukuran teks mengikuti halaman loading; tombol mengikuti CTA landing.
+ * ============================================================================ */
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 520px;
+  animation: fadeInUp 0.8s ease forwards;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--spacing-lg);
+  color: var(--color-surface);
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.title {
+  margin-bottom: var(--spacing-sm);
+  font-size: var(--font-size-3xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subtitle {
+  max-width: 440px;
+  margin-bottom: var(--spacing-xl);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.subtitle strong {
+  color: var(--color-text-primary);
+}
+
+/* ---------- Kartu ringkasan (gaya sama dengan pop-up) ---------- */
+.card {
+  width: 100%;
+  padding: var(--spacing-lg);
+  text-align: left;
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.estimate {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+  padding: 0.75rem 0.875rem;
+  font-size: var(--font-size-sm);
+  color: var(--color-positive-text);
+  background: rgba(213, 226, 255, 0.45);
+  border: 1px solid var(--color-positive);
+  border-radius: var(--radius-md);
+}
+
+.estimate svg {
+  flex-shrink: 0;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: 0.625rem 0;
+  font-size: var(--font-size-sm);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summaryRow:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.summaryRow dt {
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.summaryRow dd {
+  margin: 0;
+  text-align: right;
+  color: var(--color-text-primary);
+}
+
+.footnote {
+  max-width: 440px;
+  margin: var(--spacing-lg) 0 var(--spacing-xl);
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Tombol kembali (sama dengan CTA "Start Analysis") ---------- */
+.homeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 0.875rem 1.75rem;
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-surface);
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  transition: all var(--transition-base);
+}
+
+.homeButton:hover {
+  background: var(--color-accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+.homeButton:active {
+  transform: translateY(0);
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .title {
+    font-size: var(--font-size-2xl);
+  }
+}
+
+@media (max-width: 480px) {
+  .summaryRow {
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .summaryRow dd {
+    text-align: left;
+  }
+}
