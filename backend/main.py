@@ -142,7 +142,7 @@ def health():
 
 
 @app.get("/api/labelers")
-def labelers():
+def labelers(include_hidden: bool = Query(False, description="also list model labelers whose run hasn't finished")):
     """List labelers for the dashboard's model picker, with how much each one has labeled.
 
     relevance = rows this labeler judged in silver (how many it found relevant).
@@ -168,7 +168,8 @@ def labelers():
                  array_agg(distinct r.labeler_id) as rel_ids
           from gold.news_actor_stance s join silver.news_relevance r using (relevance_id)
           group by s.labeler_id)
-        select l.name, l.labeler_type, l.task, l.provider, l.prompt_version, l.temperature,
+        select l.name, l.labeler_type, l.task, l.provider, l.prompt_version, l.temperature, l.published_at,
+               (select p.name from ref.pipeline p where p.labeler_id = l.labeler_id) as pipeline,
                coalesce(yr.judged, 0) as yt_judged,   coalesce(yr.relevant, 0) as yt_relevant,
                coalesce(nr.judged, 0) as news_judged, coalesce(nr.relevant, 0) as news_relevant,
                yg.labeled, yg.with_stance, yg.with_sentiment,
@@ -180,7 +181,8 @@ def labelers():
         left join news_rel nr  using (labeler_id)
         left join yt_gold yg   using (labeler_id)
         left join news_gold ng using (labeler_id)
-        order by l.name""")
+        where l.labeler_type = 'human' or l.published_at is not null or %(all)s
+        order by l.name""", {"all": include_hidden})
 
     def pct(n, total):
         return round(100.0 * n / total, 1) if total else None
@@ -189,7 +191,7 @@ def labelers():
     for r in rows:
         out.append({
             "name": r["name"], "labeler_type": r["labeler_type"], "task": r["task"],
-            "provider": r["provider"], "prompt_version": r["prompt_version"], "temperature": r["temperature"],
+            "provider": r["provider"], "prompt_version": r["prompt_version"], "temperature": r["temperature"], "published_at": r["published_at"], "pipeline": r["pipeline"],
             "relevance": {
                 "youtube": {"judged": r["yt_judged"], "relevant": r["yt_relevant"]},
                 "news": {"judged": r["news_judged"], "relevant": r["news_relevant"]},
@@ -1049,3 +1051,6 @@ def test_model(body: TestModelIn):
         return {"ok": False, "config_id": cfg["config_id"], "error": msg}
     return {"ok": True, "config_id": cfg["config_id"], "model_id": cfg["model_id"],
             "reply": reply.strip()[:100], "latency_ms": round(1000 * (time.monotonic() - started))}
+
+from pipelines import router as pipelines_router  # noqa: E402  (imported last: it uses the helpers above)
+app.include_router(pipelines_router)
