@@ -76,12 +76,17 @@ def transaction():
         pool.putconn(conn)
 
 
-def default_labeler() -> str:
-    """Labeler the dashboard shows when the request doesn't name one (set on the Settings page)."""
+def default_labeler(source: Optional[str] = None) -> str:
+    """Labeler the dashboard shows when the request doesn't name one (set on the Settings page).
+    source 'youtube' / 'news' reads default_labeler_youtube / default_labeler_news first, because
+    YouTube and news results usually come from different models; default_labeler is the fallback."""
+    keys = ([f"default_labeler_{source}"] if source else []) + ["default_labeler"]
     try:
-        rows = query("select value from ref.app_setting where key = 'default_labeler'")
-        if rows:
-            return rows[0]["value"]
+        rows = {r["key"]: r["value"] for r in query(
+            "select key, value from ref.app_setting where key = any(%(k)s)", {"k": keys})}
+        for k in keys:
+            if rows.get(k):
+                return rows[k]
     except psycopg2.Error:
         pass
     return DEFAULT_LABELER
@@ -89,13 +94,17 @@ def default_labeler() -> str:
 
 
 #Shared filters: labeler + topic (PLTU/PLTN/UMUM) + date range
-def resolve_labeler(
-    labeler: Optional[str] = Query(None, description="Labeler name, e.g. final, arin, jessy (empty = default from Settings)"),
-) -> str:
-    return labeler or default_labeler()
+def resolve_labelers(
+    labeler: Optional[str] = Query(None, description="Labeler for both sources, e.g. final (empty = defaults from Settings)"),
+    labeler_youtube: Optional[str] = Query(None, description="Labeler for YouTube only (overrides labeler)"),
+    labeler_news: Optional[str] = Query(None, description="Labeler for news only (overrides labeler)"),
+) -> dict:
+    """{'youtube': name, 'news': name}: per-source choice > ?labeler= > Settings default for that source."""
+    return {"youtube": labeler_youtube or labeler or default_labeler("youtube"),
+            "news": labeler_news or labeler or default_labeler("news")}
 
 
-Labeler = Depends(resolve_labeler)
+Labeler = Depends(resolve_labelers)
 TargetQ = Query(None, pattern="^(PLTN|PLTU|UMUM)$", description="Topic: PLTU, PLTN or UMUM (empty = all)")
 DateFrom = Query(None, description="First day, YYYY-MM-DD (inclusive)")
 DateTo = Query(None, description="Last day, YYYY-MM-DD (inclusive)")
@@ -107,20 +116,23 @@ def _check_dates(date_from, date_to):
 
 
 def filters(
-    labeler: str = Labeler,
+    labelers: dict = Labeler,
     target: Optional[str] = TargetQ,
     date_from: Optional[date] = DateFrom,
     date_to: Optional[date] = DateTo,
 ) -> dict:
     _check_dates(date_from, date_to)
-    return {"labeler": labeler, "target": target, "date_from": date_from, "date_to": date_to}
+    return {"labeler_yt": labelers["youtube"], "labeler_news": labelers["news"],
+            "target": target, "date_from": date_from, "date_to": date_to}
 
 
-#SQL fragment used by every endpoint that reads a *_detail view
-WHERE = """labeler = %(labeler)s
+#SQL fragments used by every endpoint that reads a YouTube / news view (each source has its own labeler)
+_SCOPE = """
   and (%(target)s::text is null or target_code = %(target)s)
   and (%(date_from)s::date is null or item_date >= %(date_from)s)
   and (%(date_to)s::date is null or item_date <= %(date_to)s)"""
+WHERE_YT = "labeler = %(labeler_yt)s" + _SCOPE
+WHERE_NEWS = "labeler = %(labeler_news)s" + _SCOPE
 
 #Basics
 @app.get("/api/health")
@@ -288,7 +300,7 @@ def labeler_metrics(name: str, reference: str = Query("final", description="Labe
 
 
 @app.get("/api/overview")
-def overview(labeler: str = Labeler):
+def overview(labelers: dict = Labeler):
     """Headline numbers, per-source and per-topic counts, and date ranges."""
     totals = query(
         """
@@ -298,12 +310,12 @@ def overview(labeler: str = Labeler):
           (select count(*) from bronze.yt_comment)    as n_comments,
           (select count(*) from gold.yt_comment_label g
              join ref.labeler b on b.labeler_id = g.labeler_id
-             where b.name = %(labeler)s)              as n_labeled_comments,
+             where b.name = %(labeler_yt)s)           as n_labeled_comments,
           (select count(*) from gold.news_actor_stance s
              join ref.labeler b on b.labeler_id = s.labeler_id
-             where b.name = %(labeler)s)              as n_actor_stances
+             where b.name = %(labeler_news)s)         as n_actor_stances
         """,
-        {"labeler": labeler},
+        {"labeler_yt": labelers["youtube"], "labeler_news": labelers["news"]},
     )[0]
     by_source = query(
         """select source_id, count(*) as n_articles
@@ -322,7 +334,7 @@ def overview(labeler: str = Labeler):
                   (select min(published_at) from bronze.yt_comment)   as first_comment,
                   (select max(published_at) from bronze.yt_comment)   as last_comment"""
     )[0]
-    return {"labeler": labeler, "totals": totals, "articles_by_source": by_source,
+    return {"labeler": labelers["youtube"], "labelers": labelers, "totals": totals, "articles_by_source": by_source,
             "by_target": by_target, "date_range": ranges}
 
 
@@ -353,7 +365,7 @@ def yt_sentiment_summary(f: dict = Depends(filters)):
         f"""select sentiment, count(*)::int as n_comments,
                    round(100.0 * count(*) / sum(count(*)) over (), 1) as pct
             from public.v_yt_label_detail
-            where {WHERE} and sentiment is not null
+            where {WHERE_YT} and sentiment is not null
             group by sentiment order by sentiment""", f)
 
 
@@ -363,7 +375,7 @@ def yt_sentiment_monthly(f: dict = Depends(filters)):
     return query(
         f"""select date_trunc('month', item_date)::date as month, sentiment, count(*)::int as n_comments
             from public.v_yt_label_detail
-            where {WHERE} and sentiment is not null
+            where {WHERE_YT} and sentiment is not null
             group by 1, 2 order by 1, 2""", f)
 
 
@@ -374,7 +386,7 @@ def yt_stance_summary(f: dict = Depends(filters)):
         f"""select stance, count(*)::int as n_comments,
                    round(100.0 * count(*) / sum(count(*)) over (), 1) as pct
             from public.v_yt_label_detail
-            where {WHERE} and stance is not null
+            where {WHERE_YT} and stance is not null
             group by stance order by stance""", f)
 
 
@@ -384,7 +396,7 @@ def yt_stance_monthly(f: dict = Depends(filters)):
     return query(
         f"""select date_trunc('month', item_date)::date as month, stance, count(*)::int as n_comments
             from public.v_yt_label_detail
-            where {WHERE} and stance is not null
+            where {WHERE_YT} and stance is not null
             group by 1, 2 order by 1, 2""", f)
 
 
@@ -394,7 +406,7 @@ def yt_stance_vs_sentiment(f: dict = Depends(filters)):
     return query(
         f"""select stance, sentiment, count(*)::int as n_comments
             from public.v_yt_label_detail
-            where {WHERE} and stance is not null and sentiment is not null
+            where {WHERE_YT} and stance is not null and sentiment is not null
             group by 1, 2 order by 1, 2""", f)
 
 
@@ -407,7 +419,7 @@ def news_stance_summary(f: dict = Depends(filters)):
                    count(distinct article_id)::int as n_articles,
                    round(100.0 * count(*) / sum(count(*)) over (), 1) as pct
             from public.v_news_stance_detail
-            where {WHERE} and stance is not null
+            where {WHERE_NEWS} and stance is not null
             group by stance order by stance""", f)
 
 
@@ -417,7 +429,7 @@ def news_stance_monthly(f: dict = Depends(filters)):
     return query(
         f"""select date_trunc('month', item_date)::date as month, stance, count(*)::int as n_stances
             from public.v_news_stance_detail
-            where {WHERE} and stance is not null
+            where {WHERE_NEWS} and stance is not null
             group by 1, 2 order by 1, 2""", f)
 
 
@@ -428,7 +440,7 @@ def news_stance_by_actor(f: dict = Depends(filters), limit: int = Query(20, ge=1
         f"""with scoped as (
               select actor_name, actor_role, stance
               from public.v_news_stance_detail
-              where {WHERE} and stance is not null
+              where {WHERE_NEWS} and stance is not null
             ),
             top as (
               select actor_name, count(*) as total
@@ -448,7 +460,7 @@ def news_stance_by_actor_monthly(f: dict = Depends(filters), actor: Optional[str
         f"""select date_trunc('month', item_date)::date as month, actor_name, stance,
                    count(*)::int as n_stances
             from public.v_news_stance_detail
-            where {WHERE} and stance is not null
+            where {WHERE_NEWS} and stance is not null
               and (%(actor)s::text is null or actor_name = %(actor)s)
             group by 1, 2, 3 order by 1, 2, 3""",
         {**f, "actor": actor})
@@ -477,25 +489,27 @@ def news_volume(
 #Dashboard comparison page (PLTU vs PLTN). Returns the same three distributions for both topics, with percentages per topic so the two can be drawn side by side.
 @app.get("/api/compare")
 def compare(
-    labeler: str = Labeler,
+    labelers: dict = Labeler,
     date_from: Optional[date] = DateFrom,
     date_to: Optional[date] = DateTo,
 ):
     """YouTube sentiment, YouTube stance and news stance for PLTU vs PLTN."""
     _check_dates(date_from, date_to)
-    p = {"labeler": labeler, "target": None, "date_from": date_from, "date_to": date_to}
-    scope = WHERE + " and target_code in ('PLTU', 'PLTN')"
+    p = {"labeler_yt": labelers["youtube"], "labeler_news": labelers["news"],
+         "target": None, "date_from": date_from, "date_to": date_to}
 
     def dist(view, col, count_col):
+        where = WHERE_NEWS if view.startswith("v_news") else WHERE_YT
         return query(
             f"""select target_code, {col}, count(*)::int as {count_col},
                        round(100.0 * count(*) / sum(count(*)) over (partition by target_code), 1) as pct
                 from public.{view}
-                where {scope} and {col} is not null
+                where {where} and target_code in ('PLTU', 'PLTN') and {col} is not null
                 group by target_code, {col} order by target_code, {col}""", p)
 
     return {
-        "labeler": labeler,
+        "labeler": labelers["youtube"],
+        "labelers": labelers,
         "yt_sentiment": dist("v_yt_label_detail", "sentiment", "n_comments"),
         "yt_stance": dist("v_yt_label_detail", "stance", "n_comments"),
         "news_stance": dist("v_news_stance_detail", "stance", "n_stances"),
@@ -523,7 +537,7 @@ def _pick(value: Optional[str], allowed) -> List[str]:
     return picked or list(allowed)
  
  
-def _resolve_dates(range_: Optional[str], date_from, date_to, labeler: str):
+def _resolve_dates(range_: Optional[str], date_from, date_to, labelers: dict):
     """Explicit from/to win. '3m'/'6m' count back from the newest labeled item
     (not from today), because the collected data stops at a fixed date."""
     _check_dates(date_from, date_to)
@@ -534,10 +548,10 @@ def _resolve_dates(range_: Optional[str], date_from, date_to, labeler: str):
         return None, None
     anchor = query(
         """select max(d) as d from (
-             select item_date as d from public.v_yt_rows   where labeler = %(l)s
+             select item_date as d from public.v_yt_rows   where labeler = %(yt)s
              union all
-             select item_date      from public.v_news_rows where labeler = %(l)s) x""",
-        {"l": labeler})[0]["d"] or date.today()
+             select item_date      from public.v_news_rows where labeler = %(news)s) x""",
+        {"yt": labelers["youtube"], "news": labelers["news"]})[0]["d"] or date.today()
     anchor = min(anchor, date.today())
     year, month = anchor.year, anchor.month - months
     while month < 1:
@@ -575,14 +589,16 @@ def _clip(text: Optional[str], n: int = 220) -> str:
     return text if len(text) <= n else text[: n - 1].rstrip() + "..."
  
  
-def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> dict:
-    p = {"labeler": labeler, "target": plant.upper(), "date_from": d_from, "date_to": d_to}
+def _section(plant: str, labelers: dict, d_from, d_to, platforms: List[str]) -> dict:
+    p = {"labeler_yt": labelers["youtube"], "labeler_news": labelers["news"],
+         "target": plant.upper(), "date_from": d_from, "date_to": d_to}
     yt, nw = "youtube" in platforms, "news" in platforms
     rows = lambda sql: query(sql, p) 
  
     def counts(view, col):
+        where = WHERE_NEWS if view.startswith("v_news") else WHERE_YT
         return {r[col]: r["n"] for r in rows(
-            f"select {col}, count(*)::int as n from public.{view} where {WHERE} and {col} is not null group by 1")}
+            f"select {col}, count(*)::int as n from public.{view} where {where} and {col} is not null group by 1")}
  
     yt_sent = counts("v_yt_rows", "sentiment") if yt else {}
     yt_stance = counts("v_yt_rows", "stance") if yt else {}
@@ -595,12 +611,12 @@ def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> di
     if yt:
         topics_by_sentiment = _ranked(rows(
             f"""select keyword, sentiment, count(*)::int as n from public.v_yt_rows
-                where {WHERE} and sentiment is not null and keyword is not null group by 1, 2"""),
+                where {WHERE_YT} and sentiment is not null and keyword is not null group by 1, 2"""),
             "sentiment", "keyword", ("negative", "neutral", "positive"), "topic")
     if nw and not yt:
         topics_by_stance = _ranked(rows(
             f"""select keyword, stance, count(*)::int as n from public.v_news_rows
-                where {WHERE} and stance is not null and keyword is not null group by 1, 2"""),
+                where {WHERE_NEWS} and stance is not null and keyword is not null group by 1, 2"""),
             "stance", "keyword", ("oppose", "neutral", "support"), "topic")
  
     #top actors for news 
@@ -608,11 +624,11 @@ def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> di
     if nw:
         actor_rows = rows(
             f"""select actor_name, stance, count(*)::int as n from public.v_news_rows
-                where {WHERE} and stance is not null group by 1, 2""")
+                where {WHERE_NEWS} and stance is not null group by 1, 2""")
         actors_by_stance = _ranked(actor_rows, "stance", "actor_name", ("oppose", "neutral", "support"), "name")
         actors_by_sentiment = {STANCE_TO_SENTIMENT[k]: v for k, v in actors_by_stance.items()}
         top_actors = [r["actor_name"] for r in rows(
-            f"""select actor_name from public.v_news_rows where {WHERE} and stance is not null
+            f"""select actor_name from public.v_news_rows where {WHERE_NEWS} and stance is not null
                 group by 1 order by count(*) desc, actor_name limit 5""")]
         if top_actors:
             articles = query(
@@ -620,7 +636,7 @@ def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> di
                       select actor_name, title, stance,
                              row_number() over (partition by actor_name order by item_date desc, stance_id) as rn
                       from public.v_news_rows
-                      where {WHERE} and stance is not null and actor_name = any(%(actors)s)) x
+                      where {WHERE_NEWS} and stance is not null and actor_name = any(%(actors)s)) x
                     where rn <= 10 order by actor_name, rn""", {**p, "actors": top_actors})
             actor_detail = {"actors": top_actors,
                             "newsPerActor": {a: [{"news": r["title"], "stance": r["stance"]}
@@ -643,11 +659,11 @@ def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> di
     #most discussed topics: top keywords, with average sentiment (YouTube) / stance (news)
     yt_kw = {r["keyword"]: r for r in rows(
         f"""select keyword, count(*)::int as n, avg({SENTIMENT_TO_SCORE})::float as score
-            from public.v_yt_rows where {WHERE} and sentiment is not null and keyword is not null
+            from public.v_yt_rows where {WHERE_YT} and sentiment is not null and keyword is not null
             group by 1""")} if yt else {}
     nw_kw = {r["keyword"]: r for r in rows(
         f"""select keyword, count(*)::int as n, avg({STANCE_TO_SCORE})::float as score
-            from public.v_news_rows where {WHERE} and stance is not null and keyword is not null
+            from public.v_news_rows where {WHERE_NEWS} and stance is not null and keyword is not null
             group by 1""")} if nw else {}
     basis = yt_kw if yt else nw_kw
     most = []
@@ -661,13 +677,13 @@ def _section(plant: str, labeler: str, d_from, d_to, platforms: List[str]) -> di
     if yt:
         items += [(r["item_date"], {"commentNews": _clip(r["text"]), "stance": r["stance"], "avgSentiment": r["sentiment"]})
                   for r in rows(f"""select text, stance, sentiment, item_date from public.v_yt_rows
-                                    where {WHERE} and stance is not null and sentiment is not null
+                                    where {WHERE_YT} and stance is not null and sentiment is not null
                                     order by item_date desc, label_id limit 40""")]
     if nw:
         items += [(r["item_date"], {"commentNews": _clip(f"{r['title']} ({r['actor_name']})"),
                                     "stance": r["stance"], "avgSentiment": None})
                   for r in rows(f"""select title, actor_name, stance, item_date from public.v_news_rows
-                                    where {WHERE} and stance is not null
+                                    where {WHERE_NEWS} and stance is not null
                                     order by item_date desc, stance_id limit 40""")]
     items.sort(key=lambda it: it[0] or date.min, reverse=True)
     data = [it[1] for it in items[:80]]
@@ -698,12 +714,13 @@ PlatformsQ = Query(None, description="Comma list: youtube,news (empty = both)")
 @app.get("/api/dashboard")
 def dashboard(types: Optional[str] = TypesQ, platforms: Optional[str] = PlatformsQ,
               range_: Optional[str] = RangeQ, date_from: Optional[date] = FromQ,
-              date_to: Optional[date] = ToQ, labeler: str = Labeler):
+              date_to: Optional[date] = ToQ, labelers: dict = Labeler):
     """Everything the dashboard page shows, in the exact shape the React components expect."""
-    d_from, d_to = _resolve_dates(range_, date_from, date_to, labeler)
+    d_from, d_to = _resolve_dates(range_, date_from, date_to, labelers)
     plats = _pick(platforms, PLATFORMS)
-    out = {t: _section(t, labeler, d_from, d_to, plats) for t in _pick(types, PLANT_TYPES)}
-    out["labeler"] = labeler
+    out = {t: _section(t, labelers, d_from, d_to, plats) for t in _pick(types, PLANT_TYPES)}
+    out["labeler"] = labelers["youtube"]
+    out["labelers"] = labelers
     out["lastUpdated"] = date.today().isoformat()
     return out
  
@@ -711,13 +728,14 @@ def dashboard(types: Optional[str] = TypesQ, platforms: Optional[str] = Platform
 @app.get("/api/dataset")
 def dataset(types: Optional[str] = TypesQ, platforms: Optional[str] = PlatformsQ,
             range_: Optional[str] = RangeQ, date_from: Optional[date] = FromQ,
-            date_to: Optional[date] = ToQ, labeler: str = Labeler,
+            date_to: Optional[date] = ToQ, labelers: dict = Labeler,
             limit: int = Query(1000, ge=1, le=5000, description="Max rows per type and platform (newest first)")):
     """Rows for the Data View page: {pltu: {youtube: [...], news: [...]}, pltn: {...}}."""
-    d_from, d_to = _resolve_dates(range_, date_from, date_to, labeler)
+    d_from, d_to = _resolve_dates(range_, date_from, date_to, labelers)
     out = {}
     for plant in _pick(types, PLANT_TYPES):
-        p = {"labeler": labeler, "target": plant.upper(), "date_from": d_from, "date_to": d_to, "limit": limit}
+        p = {"labeler_yt": labelers["youtube"], "labeler_news": labelers["news"],
+             "target": plant.upper(), "date_from": d_from, "date_to": d_to, "limit": limit}
         out[plant] = {}
         for platform in _pick(platforms, PLATFORMS):
             if platform == "youtube":
@@ -725,14 +743,14 @@ def dataset(types: Optional[str] = TypesQ, platforms: Optional[str] = PlatformsQ
                     {"id": f"yt-{r['label_id']}", "text": r["text"], "videoTitle": r["video_title"],
                      "videoUrl": r["video_url"], "stance": r["stance"], "sentiment": r["sentiment"]}
                     for r in query(f"""select label_id, text, video_title, video_url, stance, sentiment
-                                       from public.v_yt_rows where {WHERE}
+                                       from public.v_yt_rows where {WHERE_YT}
                                        order by item_date desc, label_id limit %(limit)s""", p)]
             else:
                 out[plant][platform] = [
                     {"id": f"news-{r['stance_id']}", "title": r["title"], "source": r["source_name"],
                      "actors": [r["actor_name"]], "stance": r["stance"], "evidence": r["evidence"] or ""}
                     for r in query(f"""select stance_id, title, source_name, actor_name, stance, evidence
-                                       from public.v_news_rows where {WHERE}
+                                       from public.v_news_rows where {WHERE_NEWS}
                                        order by item_date desc, stance_id limit %(limit)s""", p)]
     return out
  
@@ -749,7 +767,7 @@ def yt_comments(f: dict = Depends(filters), stance: Optional[str] = StanceQ,
     """Labeled YouTube comments, newest first, one page at a time."""
     p = {**f, "stance": stance, "sentiment": sentiment, "keyword": keyword, "q": q,
          "limit": per_page, "offset": (page - 1) * per_page}
-    where = f"""{WHERE}
+    where = f"""{WHERE_YT}
         and (%(stance)s::text    is null or stance = %(stance)s)
         and (%(sentiment)s::text is null or sentiment = %(sentiment)s)
         and (%(keyword)s::text   is null or keyword = %(keyword)s)
@@ -768,7 +786,7 @@ def news_stances(f: dict = Depends(filters), stance: Optional[str] = StanceQ,
     """Article/actor stances with the evidence quote, newest first, one page at a time."""
     p = {**f, "stance": stance, "actor": actor, "keyword": keyword, "q": q,
          "limit": per_page, "offset": (page - 1) * per_page}
-    where = f"""{WHERE}
+    where = f"""{WHERE_NEWS}
         and (%(stance)s::text  is null or stance = %(stance)s)
         and (%(actor)s::text   is null or actor_name = %(actor)s)
         and (%(keyword)s::text is null or keyword = %(keyword)s)
@@ -820,6 +838,7 @@ class ActiveModelIn(BaseModel):
 
 class DefaultLabelerIn(BaseModel):
     labeler: str
+    source: Optional[Literal["youtube", "news"]] = None  # empty = both sources
 
 
 class TestModelIn(BaseModel):
@@ -885,6 +904,8 @@ def get_settings():
            from ref.model_config order by config_id""")
     settings = {r["key"]: r["value"] for r in query("select key, value from ref.app_setting")}
     settings.setdefault("default_labeler", DEFAULT_LABELER)
+    settings["default_labeler_youtube"] = default_labeler("youtube")  # what the dashboard uses now
+    settings["default_labeler_news"] = default_labeler("news")
     return {
         "models": [_public(m) for m in models],
         "active_config_id": next((m["config_id"] for m in models if m["is_active"]), None),
@@ -969,15 +990,19 @@ def set_active_model(body: ActiveModelIn):
 
 @app.put("/api/settings/default-labeler", dependencies=[Depends(require_admin)])
 def set_default_labeler(body: DefaultLabelerIn):
-    """Choose whose labels the dashboard shows by default (a name from ref.labeler)."""
+    """Choose whose labels the dashboard shows by default (a name from ref.labeler).
+    source 'youtube' or 'news' sets that source only; no source sets both."""
     if not query("select 1 from ref.labeler where name = %(n)s", {"n": body.labeler}):
         raise HTTPException(status_code=400, detail=f"Unknown labeler: {body.labeler}")
+    keys = [f"default_labeler_{body.source}"] if body.source else \
+        ["default_labeler", "default_labeler_youtube", "default_labeler_news"]
     with transaction() as cur:
-        cur.execute(
-            """insert into ref.app_setting (key, value) values ('default_labeler', %(v)s)
-               on conflict (key) do update set value = excluded.value, updated_at = now()""",
-            {"v": body.labeler})
-    return {"default_labeler": body.labeler}
+        for key in keys:
+            cur.execute(
+                """insert into ref.app_setting (key, value) values (%(k)s, %(v)s)
+                   on conflict (key) do update set value = excluded.value, updated_at = now()""",
+                {"k": key, "v": body.labeler})
+    return {"default_labeler": {"youtube": default_labeler("youtube"), "news": default_labeler("news")}}
 
 
 TEST_PROMPT = "Reply with the single word OK."
