@@ -1,27 +1,17 @@
-"""Background worker for analysis runs (ERD v2, phase 3).
-
-Picks up runs queued through POST /api/pipelines/{id}/runs and does the labeling, for as long as it
-takes. Progress is saved after every batch, so it can be stopped (Ctrl+C) and started again: a
-stopped run goes back to the queue after 10 minutes and continues where it left off.
-
-    python nlp/worker.py           # keep running: take queued runs as they arrive
-    python nlp/worker.py --once    # do at most one run, then exit
-    python nlp/worker.py --stub    # fake model, no API calls: test the whole flow for free
-
+"""
 What it does for one run:
   1. claims the oldest queued run (two workers never take the same one)
-  2. for each step, finds the items in the run's scope that this pipeline hasn't labeled yet
-  3. labels them in batches with the pipeline's model, prompt and API key (decrypted here)
+  2. gives every comment in the run's scope a row straight away, empty at first: on the website an
+     empty label shows as "not labeled yet"
+  3. labels the empty ones in batches with the pipeline's model, prompt and API key (decrypted here);
+     a batch that still fails after its retries stays "not labeled yet" and the run moves on
   4. saves each batch to gold with the run_id, and updates progress + heartbeat
-  5. stops after the current batch if the run is cancelled
-  6. when done: marks the run completed and publishes the pipeline's labeler (results become visible)
-
-Steps supported now: YouTube stance, YouTube sentiment (reusing the prompts and parsers in
-nlp/stance/youtube and nlp/sentiment/youtube). A run whose pipeline has any other step
-(relevance, news) fails at once with a clear message; those come when their code is in the repo.
-
-Needs DATABASE_URL and ENCRYPTION_KEY (environment variables or backend/.env), and:
-    pip install psycopg2-binary pandas google-genai cryptography
+  5. stops when everything has been tried, or after RUN_HOURS (default 24), whichever comes first,
+     then marks the run completed and publishes the labeler: the results become visible, including
+     the comments still "not labeled yet". Starting another run (POST /api/runs/{id}/continue)
+     labels only those.
+  6. a cancel also stops it and shows what was labeled so far; a rejected API key or model fails the
+     run without showing anything
 """
 import argparse
 import importlib.util
@@ -32,6 +22,7 @@ import sys
 import time
 import traceback
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 NLP = Path(__file__).resolve().parent
@@ -44,6 +35,7 @@ from settings_client import SettingsClient  # noqa: E402
 
 STALE_MINUTES = 10
 POLL_SECONDS = 15
+RUN_HOURS = float(os.getenv("WORKER_RUN_HOURS", "24"))  # a run shows its results after this long at most
 
 # step -> how to label it
 STEPS = {
@@ -130,7 +122,7 @@ def decrypt(token):
         raise RuntimeError("The API key can't be decrypted: ENCRYPTION_KEY differs from the one used to save it")
 
 
-# ---- one run -----------------------------------------------------------------------------------
+# one run
 
 class Cancelled(Exception):
     pass
@@ -214,7 +206,38 @@ class Worker:
                         "desc": v.get("desc", ""), "tags": v.get("tags", "")})
         return out
 
-    def save(self, run_id: int, labeler_id: int, field: str, batch: list, got: dict):
+    def _values_insert(self, sql: str, rows: list, template: str):
+        from psycopg2.extras import execute_values
+        for attempt in (1, 2):
+            try:
+                if self.db.conn is None or self.db.conn.closed:
+                    self.db._connect()
+                with self.db.conn.cursor() as cur:
+                    execute_values(cur, sql, rows, template=template, page_size=1000)
+                return len(rows)
+            except (self.db.psycopg2.OperationalError, self.db.psycopg2.InterfaceError):
+                self.db.conn = None
+                if attempt == 2:
+                    raise
+                time.sleep(5)
+
+    def _ids(self):
+        if self.label_id_fills:
+            return "", ""
+        return "label_id, ", "(select coalesce(max(label_id), 0) from gold.yt_comment_label) + row_number() over (), "
+
+    def placeholders(self, run_id: int, labeler_id: int, relevance_ids: list) -> int:
+        """An empty row for every comment in scope that has none yet: shown as 'not labeled yet'."""
+        if not relevance_ids:
+            return 0
+        id_col, id_val = self._ids()
+        sql = f"""insert into gold.yt_comment_label ({id_col}relevance_id, labeler_id, run_id)
+                  select {id_val}v.relevance_id, {int(labeler_id)}, {int(run_id)}
+                  from (values %s) as v(relevance_id)
+                  on conflict (relevance_id, labeler_id) do nothing"""
+        return self._values_insert(sql, [(r,) for r in relevance_ids], "(%s::bigint)")
+
+    def save(self, run_id: int, labeler_id: int, field: str, batch: list, got: dict) -> int:
         rows = []
         for it in batch:
             if it["i"] not in got:
@@ -224,29 +247,18 @@ class Worker:
             rows.append((it["relevance_id"], label.lower(), reason or None))
         if not rows:
             return 0
-        from psycopg2.extras import execute_values
-        id_col = "" if self.label_id_fills else "label_id, "
-        id_val = "" if self.label_id_fills else \
-            "(select coalesce(max(label_id), 0) from gold.yt_comment_label) + row_number() over (), "
+        id_col, id_val = self._ids()
         sql = f"""insert into gold.yt_comment_label ({id_col}relevance_id, labeler_id, {field}, run_id, reason)
-                  select {id_val}v.relevance_id, %(lab)s, v.label, %(run)s, v.reason
+                  select {id_val}v.relevance_id, {int(labeler_id)}, v.label, {int(run_id)}, v.reason
                   from (values %s) as v(relevance_id, label, reason)
                   on conflict (relevance_id, labeler_id) do update
                   set {field} = excluded.{field}, run_id = excluded.run_id,
                       reason = coalesce(gold.yt_comment_label.reason, excluded.reason)"""
-        sql = sql.replace("%(lab)s", str(int(labeler_id))).replace("%(run)s", str(int(run_id)))
-        for attempt in (1, 2):
-            try:
-                if self.db.conn is None or self.db.conn.closed:
-                    self.db._connect()
-                with self.db.conn.cursor() as cur:
-                    execute_values(cur, sql, rows, template="(%s::bigint, %s, %s)")
-                return len(rows)
-            except (self.db.psycopg2.OperationalError, self.db.psycopg2.InterfaceError):
-                self.db.conn = None
-                if attempt == 2:
-                    raise
-                time.sleep(5)
+        return self._values_insert(sql, rows, "(%s::bigint, %s, %s)")
+
+    def publish(self, labeler_id: int):
+        self.db.run("update ref.labeler set published_at = coalesce(published_at, now()) where labeler_id = %(l)s",
+                    {"l": labeler_id}, fetch="count")
 
     def process(self, run: dict):
         rid = run["run_id"]
@@ -285,43 +297,71 @@ class Worker:
             template = s["template"] or spec["prompt"].read_text(encoding="utf-8")
             plan.append((s, spec, template, self.items(rows)))
         remaining = sum(len(x[3]) for x in plan)
-        print(f"Run {rid} ({p['name']}, {p['model_id']}): {remaining} item-steps to label")
-        self.beat(rid, total_items=(run["done_items"] or 0) + remaining)
-
-        failed = run["failed_items"] or 0
+        made = self.placeholders(rid, p["labeler_id"], sorted({it["relevance_id"] for x in plan for it in x[3]}))
+        deadline = run["started_at"] + timedelta(hours=RUN_HOURS)
+        print(f"Run {rid} ({p['name']}, {p['model_id']}): {remaining} labels to make for {made} comments "
+              f"(empty ones show as 'not labeled yet'); results show by "
+              f"{deadline.astimezone():%Y-%m-%d %H:%M} at the latest")
         done = run["done_items"] or 0
-        for s, spec, template, items in plan:
-            step = f"{s['source']}:{s['task']}"
-            size = p["batch_size"] or spec["batch"]
-            batches = sv.make_batches(items, size)
-            self.beat(rid, current_step=step)
-            for n, batch in enumerate(batches, 1):
-                self.beat(rid)  # also notices a cancel before spending a call
-                if spec["field"] == "stance":
-                    got, errs = sv.classify_batch(client, throttle, template, spec["context"], batch, 6, f"{step} b{n}")
-                else:
-                    got, errs = sent.classify_batch(client, throttle, template, spec["context"], batch, 6,
-                                                    f"{step} b{n}")
-                saved = self.save(rid, p["labeler_id"], spec["field"], batch, got)
-                missed = [it for it in batch if it["i"] not in got]
-                if missed:
-                    self.log_errors(rid, step, missed, "no readable answer after retries")
-                done += saved
-                failed += len(missed)
-                self.beat(rid, done_items=done, failed_items=failed)
-                print(f"  {step} batch {n}/{len(batches)}: {saved}/{len(batch)} saved")
+        failed, timed_out = 0, False
+        try:
+            self.beat(rid, total_items=done + remaining, failed_items=0)
+            for s, spec, template, items in plan:
+                step = f"{s['source']}:{s['task']}"
+                size = p["batch_size"] or spec["batch"]
+                batches = sv.make_batches(items, size)
+                self.beat(rid, current_step=step)
+                for n, batch in enumerate(batches, 1):
+                    if datetime.now(timezone.utc) >= deadline:
+                        timed_out = True
+                        break
+                    self.beat(rid)  # also notices a cancel before spending a call
+                    if spec["field"] == "stance":
+                        got, errs = sv.classify_batch(client, throttle, template, spec["context"], batch, 6,
+                                                      f"{step} b{n}")
+                    else:
+                        got, errs = sent.classify_batch(client, throttle, template, spec["context"], batch, 6,
+                                                        f"{step} b{n}")
+                    saved = self.save(rid, p["labeler_id"], spec["field"], batch, got)
+                    missed = [it for it in batch if it["i"] not in got]
+                    if missed:
+                        self.log_errors(rid, step, missed, "no readable answer after retries")
+                    done += saved
+                    failed += len(missed)
+                    self.beat(rid, done_items=done, failed_items=failed)
+                    print(f"  {step} batch {n}/{len(batches)}: {saved}/{len(batch)} saved")
+                if timed_out:
+                    break
+        except Cancelled:
+            row = self.db.run("select status from ops.analysis_run where run_id = %(id)s", {"id": rid}, fetch="one")
+            if row and row["status"] == "cancelled":  # the user stopped it: show what we have
+                not_labeled = (run["done_items"] or 0) + remaining - done
+                self.db.run("""update ops.analysis_run set done_items = %(d)s, failed_items = %(n)s,
+                                      current_step = null, heartbeat_at = now()
+                               where run_id = %(id)s and status = 'cancelled'""",
+                            {"d": done, "n": not_labeled, "id": rid}, fetch="count")
+                self.publish(p["labeler_id"])
+                print(f"Run {rid} was cancelled: stopped, {done} labels so far are now visible")
+                return
+            raise  # taken back by the queue (this worker was too slow): the next worker continues it
 
-        self.finish(rid, "completed")
-        self.db.run("update ref.labeler set published_at = coalesce(published_at, now()) where labeler_id = %(l)s",
-                    {"l": p["labeler_id"]}, fetch="count")
-        print(f"Run {rid} completed: {done} saved, {failed} failed. Labeler published.")
+        not_labeled = (run["done_items"] or 0) + remaining - done
+        note = None
+        if not_labeled:
+            why = f"time limit of {RUN_HOURS:g} hours reached" if timed_out else "no readable answer after retries"
+            note = (f"{not_labeled} labels not labeled yet ({why}). "
+                    f"Continue labeling (POST /api/runs/{rid}/continue) to label only those.")
+        self.beat(rid, failed_items=not_labeled)
+        self.finish(rid, "completed", note)
+        self.publish(p["labeler_id"])
+        print(f"Run {rid} completed: {done} labeled, {not_labeled} not labeled yet. Results are now visible.")
 
     def handle(self, run: dict):
         self.current = run["run_id"]
         try:
             self.process(run)
         except Cancelled:
-            print(f"Run {run['run_id']} was cancelled; stopped after the current batch")
+            print(f"Run {run['run_id']} was taken back by the queue; another worker will continue it")
         except sv.FatalAPIError as e:
             self.finish(run["run_id"], "failed", f"The model provider refused the key or model: {str(e)[:300]}")
             print(f"Run {run['run_id']} failed: {e}")

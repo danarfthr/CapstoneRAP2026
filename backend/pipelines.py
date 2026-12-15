@@ -100,6 +100,7 @@ RUN_SQL = """
     select a.run_id, a.pipeline_id, p.name as pipeline, l.name as labeler, a.requested_by,
            a.sources, a.target_code, a.date_from, a.date_to, a.status, a.current_step,
            a.total_items, a.done_items, a.failed_items,
+           case when a.status in ('completed', 'cancelled') then a.failed_items end as not_labeled,
            case when a.total_items > 0 then round(100.0 * a.done_items / a.total_items, 1) end as progress_pct,
            a.worker_id, a.queued_at, a.started_at, a.heartbeat_at, a.finished_at, a.error,
            (a.status = 'running' and a.heartbeat_at < now() - make_interval(mins => %(stale)s)) as stale
@@ -291,9 +292,21 @@ def get_run(run_id: int):
     return run
 
 
+@router.post("/api/runs/{run_id}/continue", dependencies=[Depends(require_admin)], status_code=201)
+def continue_run(run_id: int):
+    """'Continue labeling': a new run with the same pipeline and scope. The worker only labels the
+    comments still 'not labeled yet'; everything already labeled is kept."""
+    old = _run(run_id)
+    if old["status"] in OPEN:
+        raise HTTPException(status_code=409, detail=f"Run {run_id} is still {old['status']}")
+    return start_run(old["pipeline_id"], RunIn(sources=old["sources"], target_code=old["target_code"],
+                                               date_from=old["date_from"], date_to=old["date_to"]))
+
+
 @router.post("/api/runs/{run_id}/cancel", dependencies=[Depends(require_admin)])
 def cancel_run(run_id: int):
-    """Cancel a queued or running run. A running worker stops after its current batch."""
+    """Stop a queued or running run. A running worker stops after its current batch and shows what was
+    labeled so far (the rest stays 'not labeled yet'; continue later with /continue)."""
     with transaction() as cur:
         cur.execute("""update ops.analysis_run set status = 'cancelled', finished_at = now()
                        where run_id = %(id)s and status = any(%(open)s) returning run_id""",

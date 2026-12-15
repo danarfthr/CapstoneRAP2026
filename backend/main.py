@@ -99,9 +99,17 @@ def resolve_labelers(
     labeler_youtube: Optional[str] = Query(None, description="Labeler for YouTube only (overrides labeler)"),
     labeler_news: Optional[str] = Query(None, description="Labeler for news only (overrides labeler)"),
 ) -> dict:
-    """{'youtube': name, 'news': name}: per-source choice > ?labeler= > Settings default for that source."""
-    return {"youtube": labeler_youtube or labeler or default_labeler("youtube"),
-            "news": labeler_news or labeler or default_labeler("news")}
+    """{'youtube': name, 'news': name}: per-source choice > ?labeler= > Settings default for that source.
+    A model labeler whose run hasn't finished (not published) is refused: its results stay hidden."""
+    chosen = {"youtube": labeler_youtube or labeler or default_labeler("youtube"),
+              "news": labeler_news or labeler or default_labeler("news")}
+    hidden = [r["name"] for r in query(
+        """select name from ref.labeler where name = any(%(n)s)
+           and labeler_type = 'model' and published_at is null""", {"n": sorted(set(chosen.values()))})]
+    if hidden:
+        raise HTTPException(status_code=404, detail=f"Results of {', '.join(hidden)} aren't available yet: "
+                                                    "its labeling run hasn't finished")
+    return chosen
 
 
 Labeler = Depends(resolve_labelers)
