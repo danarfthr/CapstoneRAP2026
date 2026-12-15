@@ -1054,3 +1054,6 @@ def test_model(body: TestModelIn):
 
 from pipelines import router as pipelines_router  # noqa: E402  (imported last: it uses the helpers above)
 app.include_router(pipelines_router)
+
+from credentials import router as credentials_router  # noqa: E402
+app.include_router(credentials_router)
