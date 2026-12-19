@@ -89,6 +89,7 @@ export default function DatasetSection({
   filter,
   onFilterChange,
   sectionRef,
+  datasetLimit,
 }) {
   if (!data) return null;
 
@@ -116,10 +117,13 @@ export default function DatasetSection({
           </p>
         </div>
         <div className={styles.corpusBox}>
-          <span className={styles.corpusLabel}>Total Corpus</span>
+          <span className={styles.corpusLabel}>Loaded Corpus</span>
           <p>
             <strong>{totalCorpus.toLocaleString("en-US")}</strong> records
           </p>
+          <span className={styles.videoTitle}>
+            Newest up to {Number(datasetLimit).toLocaleString("en-US")} per platform
+          </span>
         </div>
       </div>
 

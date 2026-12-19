@@ -1,95 +1,55 @@
 import calendar
-import hmac
 import json
 import math
 import os
 import time
 import urllib.error
 import urllib.request
-from contextlib import contextmanager
 from datetime import date
 from typing import Dict, List, Literal, Optional
 
 import psycopg2
 import psycopg2.errors
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from psycopg2.extras import RealDictCursor
-from psycopg2.pool import SimpleConnectionPool
 from pydantic import BaseModel, Field
 
+from auth import require_admin
+from db import query, transaction
+
 load_dotenv()
-DATABASE_URL = os.getenv("DATABASE_URL")
 DEFAULT_LABELER = os.getenv("DEFAULT_LABELER", "final")  # fallback when ref.app_setting has no default_labeler
-ADMIN_TOKEN = os.getenv("ADMIN_TOKEN")  # required for every settings change (POST/PUT/DELETE)
 
 app = FastAPI(title="PLTU vs PLTN Opinion Dashboard API")
 
 #Before the public test set ALLOWED_ORIGINS to the real dashboard address.
-ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
+ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["*"])
 
-_pool = None
+APP_SETTING_KEYS = ("default_labeler", "default_labeler_youtube", "default_labeler_news")
 
 
-def get_pool():
-    global _pool
-    if _pool is None:
-        if not DATABASE_URL:
-            raise RuntimeError("DATABASE_URL is not set in .env")
-        _pool = SimpleConnectionPool(1, 5, DATABASE_URL)
-    return _pool
-
-
-@contextmanager
-def cursor():
-    pool = get_pool()
-    conn = pool.getconn()
+def _app_settings(keys=APP_SETTING_KEYS) -> dict:
     try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            yield cur
-    finally:
-        pool.putconn(conn)
+        return {r["key"]: r["value"] for r in query(
+            "select key, value from ref.app_setting where key = any(%(k)s)", {"k": list(keys)})}
+    except psycopg2.Error:
+        return {}
 
 
-def query(sql, params=None):
-    with cursor() as cur:
-        cur.execute(sql, params or {})
-        return cur.fetchall()
-
-
-@contextmanager
-def transaction():
-    """Cursor for writes: commits when the block ends, rolls back if anything raises."""
-    pool = get_pool()
-    conn = pool.getconn()
-    try:
-        conn.rollback()  
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            yield cur
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        pool.putconn(conn)
+def _default_for(rows: dict, source: str) -> str:
+    return rows.get(f"default_labeler_{source}") or rows.get("default_labeler") or DEFAULT_LABELER
 
 
 def default_labeler(source: Optional[str] = None) -> str:
     """Labeler the dashboard shows when the request doesn't name one (set on the Settings page).
     source 'youtube' / 'news' reads default_labeler_youtube / default_labeler_news first, because
     YouTube and news results usually come from different models; default_labeler is the fallback."""
-    keys = ([f"default_labeler_{source}"] if source else []) + ["default_labeler"]
-    try:
-        rows = {r["key"]: r["value"] for r in query(
-            "select key, value from ref.app_setting where key = any(%(k)s)", {"k": keys})}
-        for k in keys:
-            if rows.get(k):
-                return rows[k]
-    except psycopg2.Error:
-        pass
-    return DEFAULT_LABELER
+    rows = _app_settings(APP_SETTING_KEYS)
+    if source:
+        return _default_for(rows, source)
+    return rows.get("default_labeler") or DEFAULT_LABELER
 
 
 
@@ -101,8 +61,10 @@ def resolve_labelers(
 ) -> dict:
     """{'youtube': name, 'news': name}: per-source choice > ?labeler= > Settings default for that source.
     A model labeler whose run hasn't finished (not published) is refused: its results stay hidden."""
-    chosen = {"youtube": labeler_youtube or labeler or default_labeler("youtube"),
-              "news": labeler_news or labeler or default_labeler("news")}
+    need_defaults = not (labeler_youtube or labeler) or not (labeler_news or labeler)
+    rows = _app_settings(APP_SETTING_KEYS) if need_defaults else {}
+    chosen = {"youtube": labeler_youtube or labeler or _default_for(rows, "youtube"),
+              "news": labeler_news or labeler or _default_for(rows, "news")}
     hidden = [r["name"] for r in query(
         """select name from ref.labeler where name = any(%(n)s)
            and labeler_type = 'model' and published_at is null""", {"n": sorted(set(chosen.values()))})]
@@ -529,8 +491,6 @@ def compare(
 PLANT_TYPES = ("pltu", "pltn") 
 PLATFORMS = ("youtube", "news")
 STANCE_TO_SENTIMENT = {"support": "positive", "neutral": "neutral", "oppose": "negative"}
-SENTIMENT_TO_SCORE = "case sentiment when 'positive' then 1 when 'negative' then -1 else 0 end"
-STANCE_TO_SCORE = "case stance when 'support' then 1 when 'oppose' then -1 else 0 end"
  
 SECTION_TEXT = {
     "pltu": "Public perception and discussion insights surrounding coal-fired power plants (PLTU), "
@@ -596,7 +556,7 @@ def _score_label(score, positive: str, negative: str, neutral: str = "neutral"):
  
 def _clip(text: Optional[str], n: int = 220) -> str:
     text = " ".join((text or "").split())
-    return text if len(text) <= n else text[: n - 1].rstrip() + "..."
+    return text if len(text) <= n else text[: max(0, n - 3)].rstrip() + "..."
  
  
 def _section(plant: str, labelers: dict, d_from, d_to, platforms: List[str]) -> dict:
@@ -605,29 +565,56 @@ def _section(plant: str, labelers: dict, d_from, d_to, platforms: List[str]) -> 
     yt, nw = "youtube" in platforms, "news" in platforms
     rows = lambda sql: query(sql, p) 
  
-    def counts(view, col):
-        where = WHERE_NEWS if view.startswith("v_news") else WHERE_YT
-        return {r[col]: r["n"] for r in rows(
-            f"select {col}, count(*)::int as n from public.{view} where {where} and {col} is not null group by 1")}
- 
-    yt_sent = counts("v_yt_rows", "sentiment") if yt else {}
-    yt_stance = counts("v_yt_rows", "stance") if yt else {}
-    nw_stance = counts("v_news_rows", "stance") if nw else {}
+    count_parts = []
+    if yt:
+        count_parts += [
+            f"select 'yt_sent' as kind, sentiment as label, count(*)::int as n from public.v_yt_rows "
+            f"where {WHERE_YT} and sentiment is not null group by 2",
+            f"select 'yt_stance' as kind, stance as label, count(*)::int as n from public.v_yt_rows "
+            f"where {WHERE_YT} and stance is not null group by 2",
+        ]
+    if nw:
+        count_parts.append(
+            f"select 'nw_stance' as kind, stance as label, count(*)::int as n from public.v_news_rows "
+            f"where {WHERE_NEWS} and stance is not null group by 2")
+    count_rows = rows(" union all ".join(count_parts)) if count_parts else []
+    counts_by_kind = {"yt_sent": {}, "yt_stance": {}, "nw_stance": {}}
+    for r in count_rows:
+        counts_by_kind[r["kind"]][r["label"]] = r["n"]
+    yt_sent = counts_by_kind["yt_sent"]
+    yt_stance = counts_by_kind["yt_stance"]
+    nw_stance = counts_by_kind["nw_stance"]
     both = {k: yt_stance.get(k, 0) + nw_stance.get(k, 0) for k in ("support", "neutral", "oppose")}
     stance_dist = _dist({"support": both["support"], "against": both["oppose"], "neutral": both["neutral"]},
                         ("support", "against", "neutral"))
  
     topics_by_sentiment, topics_by_stance = {}, {}
+
+    def keyword_scores(topic_rows: list, label_key: str, score_map: dict) -> dict:
+        out = {}
+        for r in topic_rows:
+            bucket = out.setdefault(r["keyword"], {"n": 0, "score": 0.0})
+            bucket["n"] += r["n"]
+            bucket["score"] += r["n"] * score_map.get(r[label_key], 0)
+        for band in out.values():
+            band["score"] = band["score"] / band["n"] if band["n"] else 0.0
+        return out
+
+    yt_topic_rows = []
     if yt:
-        topics_by_sentiment = _ranked(rows(
+        yt_topic_rows = rows(
             f"""select keyword, sentiment, count(*)::int as n from public.v_yt_rows
-                where {WHERE_YT} and sentiment is not null and keyword is not null group by 1, 2"""),
-            "sentiment", "keyword", ("negative", "neutral", "positive"), "topic")
-    if nw and not yt:
-        topics_by_stance = _ranked(rows(
+                where {WHERE_YT} and sentiment is not null and keyword is not null group by 1, 2""")
+        topics_by_sentiment = _ranked(
+            yt_topic_rows, "sentiment", "keyword", ("negative", "neutral", "positive"), "topic")
+    nw_topic_rows = []
+    if nw:
+        nw_topic_rows = rows(
             f"""select keyword, stance, count(*)::int as n from public.v_news_rows
-                where {WHERE_NEWS} and stance is not null and keyword is not null group by 1, 2"""),
-            "stance", "keyword", ("oppose", "neutral", "support"), "topic")
+                where {WHERE_NEWS} and stance is not null and keyword is not null group by 1, 2""")
+        if not yt:
+            topics_by_stance = _ranked(
+                nw_topic_rows, "stance", "keyword", ("oppose", "neutral", "support"), "topic")
  
     #top actors for news 
     actors_by_stance, actors_by_sentiment, actor_detail = {}, {}, {"actors": [], "newsPerActor": {}}
@@ -637,9 +624,10 @@ def _section(plant: str, labelers: dict, d_from, d_to, platforms: List[str]) -> 
                 where {WHERE_NEWS} and stance is not null group by 1, 2""")
         actors_by_stance = _ranked(actor_rows, "stance", "actor_name", ("oppose", "neutral", "support"), "name")
         actors_by_sentiment = {STANCE_TO_SENTIMENT[k]: v for k, v in actors_by_stance.items()}
-        top_actors = [r["actor_name"] for r in rows(
-            f"""select actor_name from public.v_news_rows where {WHERE_NEWS} and stance is not null
-                group by 1 order by count(*) desc, actor_name limit 5""")]
+        actor_totals = {}
+        for r in actor_rows:
+            actor_totals[r["actor_name"]] = actor_totals.get(r["actor_name"], 0) + r["n"]
+        top_actors = [name for name, _ in sorted(actor_totals.items(), key=lambda kv: (-kv[1], kv[0]))[:5]]
         if top_actors:
             articles = query(
                 f"""select actor_name, title, stance from (
@@ -667,14 +655,8 @@ def _section(plant: str, labelers: dict, d_from, d_to, platforms: List[str]) -> 
             ]}
  
     #most discussed topics: top keywords, with average sentiment (YouTube) / stance (news)
-    yt_kw = {r["keyword"]: r for r in rows(
-        f"""select keyword, count(*)::int as n, avg({SENTIMENT_TO_SCORE})::float as score
-            from public.v_yt_rows where {WHERE_YT} and sentiment is not null and keyword is not null
-            group by 1""")} if yt else {}
-    nw_kw = {r["keyword"]: r for r in rows(
-        f"""select keyword, count(*)::int as n, avg({STANCE_TO_SCORE})::float as score
-            from public.v_news_rows where {WHERE_NEWS} and stance is not null and keyword is not null
-            group by 1""")} if nw else {}
+    yt_kw = keyword_scores(yt_topic_rows, "sentiment", {"positive": 1, "negative": -1}) if yt else {}
+    nw_kw = keyword_scores(nw_topic_rows, "stance", {"support": 1, "oppose": -1}) if nw else {}
     basis = yt_kw if yt else nw_kw
     most = []
     for kw, r in sorted(basis.items(), key=lambda kv: (-kv[1]["n"], kv[0]))[:8]:
@@ -683,18 +665,21 @@ def _section(plant: str, labelers: dict, d_from, d_to, platforms: List[str]) -> 
                      "stance": _score_label(nw_kw[kw]["score"], "support", "oppose") if kw in nw_kw else None})
  
     #breakdown table: newest labeled comments / article stances
-    items = []
+    breakdown_parts = []
     if yt:
-        items += [(r["item_date"], {"commentNews": _clip(r["text"]), "stance": r["stance"], "avgSentiment": r["sentiment"]})
-                  for r in rows(f"""select text, stance, sentiment, item_date from public.v_yt_rows
-                                    where {WHERE_YT} and stance is not null and sentiment is not null
-                                    order by item_date desc, label_id limit 40""")]
+        breakdown_parts.append(f"""select 'yt' as kind, text as content, stance, sentiment::text as sentiment,
+                                          item_date, label_id from public.v_yt_rows
+                                   where {WHERE_YT} and stance is not null and sentiment is not null
+                                   order by item_date desc, label_id limit 40""")
     if nw:
-        items += [(r["item_date"], {"commentNews": _clip(f"{r['title']} ({r['actor_name']})"),
-                                    "stance": r["stance"], "avgSentiment": None})
-                  for r in rows(f"""select title, actor_name, stance, item_date from public.v_news_rows
-                                    where {WHERE_NEWS} and stance is not null
-                                    order by item_date desc, stance_id limit 40""")]
+        breakdown_parts.append(f"""select 'news' as kind, (title || ' (' || actor_name || ')') as content,
+                                         stance, null::text as sentiment, item_date, stance_id from public.v_news_rows
+                                   where {WHERE_NEWS} and stance is not null
+                                   order by item_date desc, stance_id limit 40""")
+    breakdown_rows = rows(" union all ".join(f"({part})" for part in breakdown_parts)) if breakdown_parts else []
+    items = [(r["item_date"], {"commentNews": _clip(r["content"]), "stance": r["stance"],
+                               "avgSentiment": r["sentiment"] if r["kind"] == "yt" else None})
+             for r in breakdown_rows]
     items.sort(key=lambda it: it[0] or date.min, reverse=True)
     data = [it[1] for it in items[:80]]
  
@@ -815,14 +800,6 @@ PROVIDERS = Literal["google-genai", "openai-compatible"]
 MODEL_FIELDS = ("display_name", "provider", "model_id", "base_url", "api_key", "temperature")
 
 
-def require_admin(x_admin_token: Optional[str] = Header(None)):
-    """Every settings change must send the header X-Admin-Token with the value of ADMIN_TOKEN."""
-    if not ADMIN_TOKEN:
-        raise HTTPException(status_code=503, detail="ADMIN_TOKEN is not set on the server")
-    if not x_admin_token or not hmac.compare_digest(x_admin_token, ADMIN_TOKEN):
-        raise HTTPException(status_code=401, detail="Missing or wrong admin token")
-
-
 class ModelConfigIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=100)
     provider: PROVIDERS = "google-genai"
@@ -855,18 +832,11 @@ class TestModelIn(BaseModel):
     config_id: Optional[int] = None  # empty = the active model
 
 
-def _mask(key: Optional[str]) -> Optional[str]:
-    if not key:
-        return None
-    return key[:4] + "..." + key[-4:] if len(key) > 12 else "****"
-
-
 def _public(row: dict) -> dict:
-    """A model config as the browser may see it: the key masked, never in full."""
+    """A model config as the browser may see it: whether a key exists, never any part of it."""
     row = dict(row)
     key = row.pop("api_key", None)
     row["has_api_key"] = bool(key)
-    row["api_key_masked"] = _mask(key)
     return row
 
 
@@ -912,10 +882,10 @@ def get_settings():
         """select config_id, display_name, provider, model_id, base_url, api_key, temperature,
                   is_active, updated_at
            from ref.model_config order by config_id""")
-    settings = {r["key"]: r["value"] for r in query("select key, value from ref.app_setting")}
+    settings = _app_settings(APP_SETTING_KEYS)
     settings.setdefault("default_labeler", DEFAULT_LABELER)
-    settings["default_labeler_youtube"] = default_labeler("youtube")  # what the dashboard uses now
-    settings["default_labeler_news"] = default_labeler("news")
+    settings["default_labeler_youtube"] = _default_for(settings, "youtube")  # what the dashboard uses now
+    settings["default_labeler_news"] = _default_for(settings, "news")
     return {
         "models": [_public(m) for m in models],
         "active_config_id": next((m["config_id"] for m in models if m["is_active"]), None),

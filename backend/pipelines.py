@@ -7,7 +7,6 @@ the worker (phase 3). Results stay hidden until the run completes (ref.labeler.p
 Reading is open; every change needs the X-Admin-Token header (require_admin in main.py).
 Included at the bottom of main.py with app.include_router(router).
 """
-import re
 from datetime import date
 from typing import List, Literal, Optional
 
@@ -16,7 +15,8 @@ import psycopg2.errors
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
-from main import query, require_admin, transaction
+from auth import require_admin
+from db import query, transaction
 
 router = APIRouter()
 
@@ -76,6 +76,7 @@ def _id_cols(cur, schema: str, table: str, column: str):
     row = cur.fetchone()
     if row and row["fills"]:
         return "", ""
+    cur.execute(f"LOCK TABLE {schema}.{table} IN EXCLUSIVE MODE")
     return f"{column}, ", f"(select coalesce(max({column}), 0) + 1 from {schema}.{table}), "
 
 
@@ -161,11 +162,36 @@ def create_pipeline(body: PipelineIn):
         with transaction() as cur:
             rel_id = None
             if body.relevance_from:
-                cur.execute("select labeler_id from ref.labeler where name = %(n)s", {"n": body.relevance_from})
+                cur.execute("select labeler_id, published_at from ref.labeler where name = %(n)s",
+                            {"n": body.relevance_from})
                 row = cur.fetchone()
                 if not row:
                     raise HTTPException(status_code=400, detail=f"Unknown labeler: {body.relevance_from}")
+                if row["published_at"] is None:
+                    raise HTTPException(status_code=400, detail=f"Relevance labeler '{body.relevance_from}' is not published yet")
                 rel_id = row["labeler_id"]
+                needed = sorted({s for s, t in steps if t != "relevance"})
+                missing = []
+                for source in needed:
+                    table = "silver.yt_relevance" if source == "youtube" else "silver.news_relevance"
+                    cur.execute(f"select 1 from {table} where labeler_id = %(id)s limit 1", {"id": rel_id})
+                    if not cur.fetchone():
+                        missing.append(source)
+                if missing:
+                    raise HTTPException(status_code=400, detail=f"Relevance labeler '{body.relevance_from}' has no "
+                                        f"relevance results for: {', '.join(missing)}")
+            prompted = [s for s in body.steps if s.prompt_id is not None]
+            if prompted:
+                cur.execute("select prompt_id, source, task from ref.prompt where prompt_id = any(%(ids)s)",
+                            {"ids": [s.prompt_id for s in prompted]})
+                prompts = {r["prompt_id"]: r for r in cur.fetchall()}
+                for s in prompted:
+                    p = prompts.get(s.prompt_id)
+                    if not p:
+                        raise HTTPException(status_code=400, detail=f"Unknown prompt_id: {s.prompt_id}")
+                    if p["source"] != s.source or p["task"] != s.task:
+                        raise HTTPException(status_code=400, detail=f"prompt_id {s.prompt_id} is for "
+                                            f"{p['source']}:{p['task']}, not {s.source}:{s.task}")
             provider = None
             if body.credential_id is not None:
                 cur.execute("select provider from ref.api_credential where credential_id = %(c)s",
@@ -176,13 +202,15 @@ def create_pipeline(body: PipelineIn):
                 provider = row["provider"]
 
             # the pipeline's own labeler, named after it, hidden (published_at stays null)
-            tasks = sorted({t for _, t in steps})
+            tasks = {t for _, t in steps}
+            only = next(iter(tasks)) if len(tasks) == 1 else None
+            labeler_task = only if only in ("relevance", "stance", "sentiment") else "multi"
             c, v = _id_cols(cur, "ref", "labeler", "labeler_id")
             cur.execute(f"""insert into ref.labeler ({c}labeler_type, name, provider, task, temperature, notes)
                             select {v}'model', %(name)s, %(provider)s, %(task)s, %(temp)s, %(notes)s
                             returning labeler_id""",
-                        {"name": body.name, "provider": provider,
-                         "task": tasks[0] if len(tasks) == 1 else "multi", "temp": body.temperature,
+                        {"name": body.name, "provider": provider, "task": labeler_task,
+                         "temp": body.temperature,
                          "notes": f"Pipeline '{body.name}': {body.model_id}, steps "
                                   + ", ".join(f"{s}:{t}" for s, t in steps)})
             labeler_id = cur.fetchone()["labeler_id"]
@@ -195,14 +223,24 @@ def create_pipeline(body: PipelineIn):
                          "model": body.model_id, "temp": body.temperature, "batch": body.batch_size})
             pipeline_id = cur.fetchone()["pipeline_id"]
 
-            # relevance runs first, then the labeling steps
-            for s in body.steps:
+            # relevance runs first, then the labeling steps in request order
+            ordered = sorted(body.steps, key=lambda s: s.task != "relevance")
+            for order, s in enumerate(ordered, start=1):
                 cur.execute("""insert into ref.pipeline_step (pipeline_id, source, task, prompt_id, step_order)
                                values (%(p)s, %(s)s, %(t)s, %(prompt)s, %(o)s)""",
                             {"p": pipeline_id, "s": s.source, "t": s.task, "prompt": s.prompt_id,
-                             "o": 1 if s.task == "relevance" else 2})
-    except psycopg2.errors.UniqueViolation:
-        raise HTTPException(status_code=409, detail=f"A pipeline or labeler named '{body.name}' already exists")
+                             "o": order})
+    except psycopg2.errors.UniqueViolation as e:
+        constraint = e.diag.constraint_name or ""
+        if constraint == "labeler_name_key":
+            detail = f"A labeler named '{body.name}' already exists"
+        elif constraint == "pipeline_name_key":
+            detail = f"A pipeline named '{body.name}' already exists"
+        elif constraint == "pipeline_step_pkey":
+            detail = "The same step is listed twice"
+        else:
+            detail = "A database conflict stopped this pipeline from being created"
+        raise HTTPException(status_code=409, detail=detail)
     except psycopg2.errors.ForeignKeyViolation:
         raise HTTPException(status_code=400, detail="A prompt_id does not exist")
     return _pipeline(pipeline_id)
@@ -230,9 +268,23 @@ def update_pipeline(pipeline_id: int, body: PipelineUpdate):
                                         "run has started; create a new pipeline instead")
             sets = ", ".join(f"{k} = %({k})s" for k in values)  # names come from the model's fixed fields
             cur.execute(f"update ref.pipeline set {sets} where pipeline_id = %(id)s", {**values, "id": pipeline_id})
+            labeler_values = {}
             if "temperature" in values:
-                cur.execute("update ref.labeler set temperature = %(t)s where labeler_id = %(l)s",
-                            {"t": values["temperature"], "l": row["labeler_id"]})
+                labeler_values["temperature"] = values["temperature"]
+            if "credential_id" in values:
+                provider = None
+                if values["credential_id"] is not None:
+                    cur.execute("select provider from ref.api_credential where credential_id = %(c)s",
+                                {"c": values["credential_id"]})
+                    credential = cur.fetchone()
+                    if not credential:
+                        raise HTTPException(status_code=400, detail="Unknown credential_id")
+                    provider = credential["provider"]
+                labeler_values["provider"] = provider
+            if labeler_values:
+                labeler_sets = ", ".join(f"{k} = %({k})s" for k in labeler_values)
+                cur.execute(f"update ref.labeler set {labeler_sets} where labeler_id = %(l)s",
+                            {**labeler_values, "l": row["labeler_id"]})
     except psycopg2.errors.ForeignKeyViolation:
         raise HTTPException(status_code=400, detail="Unknown credential_id")
     return _pipeline(pipeline_id)
@@ -255,7 +307,8 @@ def start_run(pipeline_id: int, body: RunIn):
     sources = body.sources if want <= have else next(iter(want & have))
     try:
         with transaction() as cur:
-            # one open run per pipeline: two would label the same items twice
+            # one open run per pipeline: lock per pipeline, then check, so concurrent starts serialize
+            cur.execute("select pg_advisory_xact_lock(%(p)s::bigint)", {"p": pipeline_id})
             cur.execute("select run_id from ops.analysis_run where pipeline_id = %(p)s and status = any(%(open)s) "
                         "for update", {"p": pipeline_id, "open": list(OPEN)})
             row = cur.fetchone()

@@ -8,8 +8,8 @@
  * Query string: filter dari pop-up (types, platforms, range / from–to)
  * ditambah provider & model. API key tidak pernah ada di URL.
  *
- * TODO backend: kirim permintaan ini ke pipeline (mis. POST /api/analysis-requests)
- * supaya analisis benar-benar dijalankan. Saat ini halaman hanya menampilkan konfirmasi.
+ * Catatan: halaman ini belum mengirim permintaan ke pipeline. Jangan
+ * menampilkan klaim bahwa analisis sudah di-queue sampai backend worker siap.
  */
 "use client";
 
@@ -18,7 +18,6 @@ import { useSearchParams } from "next/navigation";
 import PageShell from "@/components/layout/PageShell";
 import { PLANT_TYPES, PLATFORMS, TIME_RANGES, queryToFilter } from "@/lib/analysisFilter";
 import {
-  NEW_MODEL_ESTIMATE_HOURS,
   findProvider,
   isKnownModel,
   modelDisplayName,
@@ -70,10 +69,10 @@ export default function RequestReceived() {
           </svg>
         </div>
 
-        <h1 className={styles.title}>Request received</h1>
+        <h1 className={styles.title}>Analysis not available yet</h1>
         <p className={styles.subtitle}>
-          <strong>{modelName}</strong> hasn&apos;t analyzed this data before, so we&apos;ve
-          queued a new analysis run for you.
+          <strong>{modelName}</strong> hasn&apos;t analyzed this data before. New-model
+          analysis is not connected to a background worker yet, so no run was queued.
         </p>
 
         <div className={styles.card}>
@@ -83,7 +82,7 @@ export default function RequestReceived() {
               <path d="M10 6v4.25l2.75 1.75" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>
-              Estimated time: <strong>about {NEW_MODEL_ESTIMATE_HOURS} hours</strong>
+              Status: <strong>not queued</strong>
             </span>
           </div>
 
@@ -98,8 +97,8 @@ export default function RequestReceived() {
         </div>
 
         <p className={styles.footnote}>
-          You can close this page. Check back in about {NEW_MODEL_ESTIMATE_HOURS} hours and
-          choose {modelName} under <em>Analyzed models</em> to see the results.
+          Close this page and choose the default model to view existing results. An admin
+          can queue a new run later from the pipeline API.
         </p>
 
         <Link href="/" className={styles.homeButton}>

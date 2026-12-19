@@ -38,8 +38,8 @@ sys.path.insert(0, str(HERE.parent.parent / "stance" / "youtube"))
 sys.path.insert(0, str(HERE.parent.parent / "relevance" / "youtube"))
 import stance_v2 as sv  # pinjam engine: make_items, render_items, build_prompt, GenAIClient, Throttle, dll.
 
-PROJECT_ROOT = HERE.parents[3]  # .../Proyek Capstone
-DEFAULT_INPUT = PROJECT_ROOT / "Dataset" / "Output Relevansi" / "relevancy_labeled.csv"
+PROJECT_ROOT = HERE.parents[2]  # repo root
+DEFAULT_INPUT = PROJECT_ROOT / "nlp" / "relevancy_labeled.csv"
 DEFAULT_VCTX = sv.SHARED / "video_context.csv"
 PROMPT_FILE = HERE / "prompts" / "sentiment_youtube_v2.txt"
 CONFIG_NAME = "full_v2_pedoman"
@@ -226,8 +226,8 @@ def main() -> None:
     if done < len(items):
         print(f"  {len(items) - done} komentar belum terbaca -> jalankan ulang perintah yang sama untuk melanjutkan (resume).")
     print("Langkah berikutnya: gabungkan dengan hasil stance (run_full_youtube.py) via "
-          "`python Database/gold_from_youtube_fullrun.py --preds <preds_stance_full...csv> "
-          "--sentiment-preds \"" + str(path) + "\"`")
+          "`python nlp/load_gold_youtube.py --stance <preds_stance_full...csv> "
+          "--sentiment \"" + str(path) + "\"`")
 
 
 if __name__ == "__main__":

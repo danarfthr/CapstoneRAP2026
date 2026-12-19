@@ -25,6 +25,9 @@ export const STANCE_FILTERS = [
 
 export const EMPTY_DATASET_FILTER = { search: "", sentiment: "all", stance: "all" };
 
+/** Maximum rows fetched per plant and platform from /api/dataset. */
+export const DATASET_LIMIT = 5000;
+
 /** Teks yang dicari oleh kotak search, per platform. */
 const SEARCHABLE_FIELDS = {
   youtube: (row) => [row.text, row.videoTitle],

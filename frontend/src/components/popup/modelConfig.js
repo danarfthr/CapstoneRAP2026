@@ -21,9 +21,6 @@ export const DEFAULT_MODEL = {
 export const DEFAULT_PROVIDER = "default";
 export const DEFAULT_MODEL_ID = "gemma";
 
-/** Estimasi waktu proses model baru (jam). */
-export const NEW_MODEL_ESTIMATE_HOURS = 24;
-
 /** Nama model default untuk ditampilkan, mis. "Gemma" atau "Gemma 3". */
 export function defaultModelLabel() {
   return [DEFAULT_MODEL.name, DEFAULT_MODEL.version].filter(Boolean).join(" ");
@@ -114,7 +111,7 @@ export const DEFAULT_MODEL_CONFIG = {
   apiKey: "",
 };
 
-const STORAGE_KEY = "sentimentlens.modelConfig";
+const STORAGE_KEY = "sentimentlens.modelConfig.v2";
 
 export function findProvider(value) {
   return LLM_PROVIDERS.find((provider) => provider.value === value) || LLM_PROVIDERS[0];

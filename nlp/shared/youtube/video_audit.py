@@ -1,13 +1,13 @@
 """Audit tingkat VIDEO: seberapa besar video di luar topik/di luar rentang tahun mendominasi data komentar.
 
-Menggabungkan konteks video (nlp/data/video_context.csv) dengan label relevansi model per komentar, lalu:
+Menggabungkan konteks video (nlp/shared/youtube/video_context.csv) dengan label relevansi model per komentar, lalu:
   1. menandai video di luar rentang tahun (tanggal upload dari yt-dlp; kolom ini kosong 100% di crawler),
   2. menguji gerbang sederhana berbasis judul/deskripsi/tag (topik pembangkit DAN penanda Indonesia, Pedoman B1/B6/B7),
   3. membandingkan gerbang itu dengan label manusia pada set gold.
 Gerbang regex ini hanya simulasi (what-if). Versi produksi sebaiknya klasifikasi LLM atas judul+deskripsi.
 
 Contoh (dari folder CapstoneRAP2026):
-  python nlp/video_audit.py --labeled "../Dataset/Output Relevansi/relevancy_labeled.csv"
+  python nlp/shared/youtube/video_audit.py --labeled nlp/relevancy_labeled.csv
 """
 import argparse
 import re
@@ -28,9 +28,9 @@ INDO = re.compile(
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--labeled", required=True, help="relevancy_labeled.csv (label model v1 per komentar)")
-    ap.add_argument("--context", default=str(HERE / "data" / "video_context.csv"))
-    ap.add_argument("--gold", default=str(HERE / "data" / "gold_yt_v2.csv"))
-    ap.add_argument("--out", default=str(HERE / "data" / "video_audit.csv"))
+    ap.add_argument("--context", default=str(HERE / "video_context.csv"))
+    ap.add_argument("--gold", default=str(HERE / "gold_yt_v2.csv"))
+    ap.add_argument("--out", default=str(HERE / "video_audit.csv"))
     ap.add_argument("--start-year", type=int, default=2021)
     ap.add_argument("--end-year", type=int, default=2026)
     ap.add_argument("--mega", type=int, default=1000, help="ambang komentar untuk 'video raksasa'")

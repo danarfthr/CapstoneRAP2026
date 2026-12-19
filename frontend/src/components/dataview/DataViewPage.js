@@ -21,7 +21,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PLANT_TYPES, PLATFORMS, queryToFilter } from "@/lib/analysisFilter";
-import { EMPTY_DATASET_FILTER, buildCsv, downloadCsv, filterRows } from "@/lib/dataset";
+import { DATASET_LIMIT, EMPTY_DATASET_FILTER, buildCsv, downloadCsv, filterRows } from "@/lib/dataset";
 import useSectionNav from "@/lib/useSectionNav";
 import DashboardHeader, { HeaderAction } from "@/components/dashboard/DashboardHeader";
 import ModelInfo from "@/components/dashboard/ModelInfo";
@@ -47,8 +47,10 @@ export default function DataViewPage() {
   // Ambil data (diulang saat filter URL berubah atau tombol "Coba Lagi")
   useEffect(() => {
     let cancelled = false;
+    const params = new URLSearchParams(query);
+    params.set("limit", String(DATASET_LIMIT));
 
-    fetch(`/api/dataset?${query}`)
+    fetch(`/api/dataset?${params}`)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return response.json();
@@ -66,6 +68,8 @@ export default function DataViewPage() {
       cancelled = true;
     };
   }, [query, reloadKey]);
+
+  const datasetLimit = DATASET_LIMIT;
 
   const getFilter = (type) => filters[type] ?? EMPTY_DATASET_FILTER;
   const setFilter = (type, filter) => setFilters((current) => ({ ...current, [type]: filter }));
@@ -133,6 +137,7 @@ export default function DataViewPage() {
               filter={getFilter(type.value)}
               onFilterChange={(filter) => setFilter(type.value, filter)}
               sectionRef={registerSection(type.value)}
+              datasetLimit={datasetLimit}
             />
           ))}
         </main>

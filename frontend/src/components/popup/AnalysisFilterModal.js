@@ -34,7 +34,6 @@ import {
   DEFAULT_MODEL_ID,
   DEFAULT_PROVIDER,
   LLM_PROVIDERS,
-  NEW_MODEL_ESTIMATE_HOURS,
   defaultModelLabel,
   findModel,
   findProvider,
@@ -60,8 +59,9 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
   const checkRef = useRef(null);
 
   const hasType = filter.types.length > 0;
-  const hasModel = isModelConfigValid(modelConfig);
-  const needsProcessing = analyzed !== null && !isAnalyzed(analyzed, modelConfig);
+  const modelReady = analyzed !== null && isAnalyzed(analyzed, modelConfig);
+  const hasModel = modelReady || isModelConfigValid(modelConfig);
+  const needsProcessing = analyzed !== null && !modelReady;
   const canApply = hasType && hasModel && analyzed !== null && !isChecking;
   const hint = !hasType
     ? "Pilih PLTU dan/atau PLTN"
@@ -107,7 +107,7 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
   };
 
   const handleApply = async () => {
-    if (modelConfig.provider === DEFAULT_PROVIDER) {
+    if (modelConfig.provider === DEFAULT_PROVIDER || modelReady) {
       finish();
       return;
     }
@@ -256,7 +256,7 @@ export default function AnalysisFilterModal({ onApply, onClose }) {
             disabled={!canApply}
             aria-busy={isChecking}
           >
-            {isChecking ? "Checking key…" : needsProcessing ? "Request Analysis" : "Apply Selection"}
+            {isChecking ? "Checking key…" : needsProcessing ? "Continue" : "Apply Selection"}
           </button>
         </div>
       </div>
@@ -452,7 +452,7 @@ function ModelSelector({ config, onChange, analyzed, needsProcessing, isOpen, on
                     </optgroup>
                   )}
                   {newModels.length > 0 && (
-                    <optgroup label={`Not analyzed yet — about ${NEW_MODEL_ESTIMATE_HOURS} hours`}>
+                    <optgroup label="Not analyzed yet — unavailable">
                       {newModels.map((model) => (
                         <option key={model.value} value={model.value}>
                           {model.label}
@@ -469,9 +469,8 @@ function ModelSelector({ config, onChange, analyzed, needsProcessing, isOpen, on
                   <div>
                     <p className={styles.noticeTitle}>{modelName} hasn&apos;t been used for this analysis yet</p>
                     <p>
-                      We&apos;ll process the data with this model first. Results are usually ready in
-                      about {NEW_MODEL_ESTIMATE_HOURS} hours — you&apos;ll get a confirmation once your
-                      request is submitted.
+                      New-model analysis is not available from the dashboard yet. Choose the default
+                      model to view existing results.
                     </p>
                   </div>
                 </div>

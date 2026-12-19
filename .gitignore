@@ -8,3 +8,6 @@ __pycache__/
 # Local secrets and large shared inputs
 .env
 *.local
+
+# Browser automation artifacts
+.playwright-cli/

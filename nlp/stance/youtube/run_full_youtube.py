@@ -34,8 +34,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import stance_v2 as sv  # engine: make_items, build_prompt, run_api_config, GenAIClient, dll.
 
-PROJECT_ROOT = HERE.parents[3]           # .../Proyek Capstone
-DEFAULT_INPUT = PROJECT_ROOT / "Dataset" / "Output Relevansi" / "relevancy_labeled.csv"
+PROJECT_ROOT = HERE.parents[2]           # repo root
+DEFAULT_INPUT = PROJECT_ROOT / "nlp" / "relevancy_labeled.csv"
 DEFAULT_VCTX = sv.SHARED / "video_context.csv"
 CONFIG_NAME = "full_v2_ctx"              # nama berkas keluaran: preds_stance_full_v2_ctx__<model>.csv
 
@@ -58,7 +58,7 @@ def load_relevant(input_path: Path) -> pd.DataFrame:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--input", default=str(DEFAULT_INPUT),
-                    help="CSV hasil relevansi (default: Dataset/Output Relevansi/relevancy_labeled.csv)")
+                    help="CSV hasil relevansi (default: nlp/relevancy_labeled.csv)")
     ap.add_argument("--video-context", default=str(DEFAULT_VCTX))
     ap.add_argument("--model", default="gemma-4-26b-a4b-it")
     ap.add_argument("--temperature", type=float, default=0.0)
@@ -136,8 +136,8 @@ def main() -> None:
         print(f"  {len(items) - done} komentar belum terbaca -> jalankan ulang perintah yang sama untuk melanjutkan (resume).")
     print("Langkah berikutnya: jalankan juga run_sentiment_full.py (pipeline sentiment khusus, "
           "lebih akurat untuk sentiment), lalu petakan KEDUANYA sekali jalan ke Gold:\n"
-          "  python Database/gold_from_youtube_fullrun.py --preds \"" + str(path) +
-          "\" --sentiment-preds <preds_sentiment_full...csv>")
+          "  python nlp/load_gold_youtube.py --stance \"" + str(path) +
+          "\" --sentiment <preds_sentiment_full...csv>")
 
 
 if __name__ == "__main__":

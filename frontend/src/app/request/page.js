@@ -10,7 +10,7 @@ import { Suspense } from "react";
 import RequestReceived from "@/components/request/RequestReceived";
 
 export const metadata = {
-  title: "Analysis Request Received",
+  title: "Analysis Not Available Yet",
 };
 
 export default function RequestPage() {

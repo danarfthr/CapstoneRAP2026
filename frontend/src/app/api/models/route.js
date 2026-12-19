@@ -1,26 +1,16 @@
 /**
  * GET /api/models
  *
- * Daftar model LLM yang SUDAH pernah dipakai untuk menjalankan analisis,
- * jadi hasilnya bisa langsung ditampilkan di dashboard. Model lain yang
- * dipilih user di pop-up dianggap baru dan harus diproses dulu (±24 jam).
+ * Daftar model LLM yang hasilnya bisa langsung ditampilkan di dashboard.
+ * Saat ini hanya model default yang terhubung ke labeler backend; model lain
+ * belum punya pemetaan labeler sehingga belum bisa dipilih untuk dashboard.
  *
- * Respons: { "analyzed": [{ "provider": "anthropic", "model": "claude-sonnet-5-5", "analyzedAt": "2026-11-28" }, ...] }
- *   provider & model = value di LLM_PROVIDERS (src/components/popup/modelConfig.js)
- *
- * Saat ini menggunakan data dummy. Backend developer bisa mengganti isinya
- * dengan query ke tabel hasil analisis per model.
+ * Respons: { "analyzed": [{ "provider": "default", "model": "gemma", ... }] }
  */
 
 import { NextResponse } from "next/server";
 
-// ============================================================================
-// DUMMY DATA — ganti dengan daftar model yang benar-benar sudah dijalankan
-// ============================================================================
-const ANALYZED_MODELS = [
-  { provider: "default", model: "gemma", analyzedAt: "2026-11-20" },
-  { provider: "anthropic", model: "claude-sonnet-5-5", analyzedAt: "2026-11-28" },
-];
+const ANALYZED_MODELS = [{ provider: "default", model: "gemma" }];
 
 export async function GET() {
   return NextResponse.json({ analyzed: ANALYZED_MODELS });

@@ -2,16 +2,16 @@
 
 Dua kegunaan:
   1. Memberi konteks video ke model relevansi komentar (judul saja sering tidak cukup).
-  2. Mengisi video_upload_date yang kosong 100% di crawler (extract_flat tidak mengembalikannya),
+  2. Mengisi video_upload_date yang kosong di crawler lama (extract_flat tidak mengembalikannya),
      sehingga filter rentang tahun bisa benar-benar bekerja.
 
 Contoh (jalankan dari folder CapstoneRAP2026):
-  python nlp/fetch_video_context.py --input nlp/data/gold_yt_v2.csv
-  python nlp/fetch_video_context.py --input nlp/data/gold_yt_v2.csv "<path>/relevancy_labeled.csv"
+  python nlp/shared/youtube/fetch_video_context.py --input nlp/shared/youtube/gold_yt_v2.csv
+  python nlp/shared/youtube/fetch_video_context.py --input nlp/shared/youtube/gold_yt_v2.csv nlp/relevancy_labeled.csv
 
 Input boleh lebih dari satu; video dari input pertama diambil lebih dulu. CSV input cukup punya
 kolom video_url atau video_id (video_id di file raw bisa rusak '#NAME?', jadi URL diutamakan).
-Hasil di nlp/data/video_context.csv. Aman dijalankan ulang: video yang sudah berhasil dilewati.
+Hasil di nlp/shared/youtube/video_context.csv. Aman dijalankan ulang: video yang sudah berhasil dilewati.
 """
 import argparse
 import csv
@@ -25,7 +25,7 @@ import pandas as pd
 from yt_dlp import YoutubeDL
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_OUT = HERE / "data" / "video_context.csv"
+DEFAULT_OUT = HERE / "video_context.csv"
 FIELDS = [
     "video_id", "video_url", "title", "channel", "channel_id", "upload_date", "duration",
     "view_count", "categories", "tags", "description", "status", "error", "fetched_at",
