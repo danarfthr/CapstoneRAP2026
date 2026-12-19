@@ -55,7 +55,7 @@ vercel deploy --prod --project capstonerap2026 --scope danarfthrs-projects
 ```
 
 - Uploads are ~530 MB because crawler data is tracked. Add `.vercelignore` if this becomes a problem.
-- Environment variables: backend `DATABASE_URL`, `DEFAULT_LABELER`; frontend `BACKEND_URL`.
+- Environment variables: backend `DATABASE_URL`, `DEFAULT_LABELER`, `ADMIN_TOKEN`, `ENCRYPTION_KEY` (same key on API and `nlp/worker.py`); frontend `BACKEND_URL`.
 - Live: https://capstonerap2026.vercel.app and https://capstonerap2026-api.vercel.app.
 - The production branch is set through the undocumented `PATCH /v9/projects/{id}/branch`; Vercel CLI 54.12.0 has no command for it.
 - The backend uses `SimpleConnectionPool(1, 5)` per serverless instance. The Supabase session pooler can be exhausted under load.

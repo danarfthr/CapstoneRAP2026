@@ -394,7 +394,12 @@ def main() -> None:
     except Exception:
         pass
 
-    db = DB(env("DATABASE_URL"))
+    db_url = env("DATABASE_URL")
+    if args.stub:
+        from urllib.parse import urlparse
+        if urlparse(db_url).hostname not in ("localhost", "127.0.0.1", "::1"):
+            raise SystemExit("--stub writes fake labels: refusing a non-local DATABASE_URL")
+    db = DB(db_url)
     w = Worker(db, args.stub)
     print(f"Worker {w.id} started{' (stub model)' if args.stub else ''}. Ctrl+C to stop.")
     stop = {"now": False}

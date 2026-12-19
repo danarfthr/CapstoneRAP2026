@@ -65,7 +65,7 @@ class DashboardLogicTests(unittest.TestCase):
             main,
             "_app_settings",
             return_value={"default_labeler_youtube": "yt-default", "default_labeler_news": "news-default"},
-        ) as settings:
+        ) as settings, patch.object(main, "query", return_value=[]):
             got = main.resolve_labelers(None, "custom-yt", None)
         self.assertEqual(got, {"youtube": "custom-yt", "news": "news-default"})
         self.assertEqual(settings.call_count, 1)

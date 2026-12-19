@@ -7,7 +7,9 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from main import _call_google, _call_openai_compatible, _mask, query, require_admin, transaction
+from main import _call_google, _call_openai_compatible
+from auth import require_admin
+from db import query, transaction
 
 router = APIRouter()
 
@@ -74,14 +76,10 @@ LIST_SQL = """
 
 
 def _public(row: dict) -> dict:
-    """A credential as the browser may see it: the key masked, never in full."""
+    """A credential as the browser may see it: whether a key exists, never any part of it."""
     row = dict(row)
     token = row.pop("api_key_encrypted", None)
     row["has_api_key"] = bool(token)
-    try:
-        row["api_key_masked"] = _mask(decrypt(token)) if token else None
-    except HTTPException:
-        row["api_key_masked"] = "(unreadable)"
     return row
 
 
@@ -105,9 +103,9 @@ def credential_secret(credential_id: int) -> dict:
             "rpm_limit": c["rpm_limit"], "tpm_limit": c["tpm_limit"]}
 
 
-@router.get("/api/credentials")
+@router.get("/api/credentials", dependencies=[Depends(require_admin)])
 def list_credentials():
-    """Every API credential, keys masked, with the pipelines that use each one."""
+    """Every API credential, without keys, with the pipelines that use each one."""
     return [_public(r) for r in query(LIST_SQL + " order by c.credential_id")]
 
 
