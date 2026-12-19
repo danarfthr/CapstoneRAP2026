@@ -4,3 +4,10 @@ __pycache__/
 
 # Crawler run logs (regenerated every run, not meant for version control)
 *.log
+
+# Local secrets and large shared inputs
+.env
+*.local
+
+# Browser automation artifacts
+.playwright-cli/

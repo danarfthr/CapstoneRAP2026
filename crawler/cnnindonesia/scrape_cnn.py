@@ -21,6 +21,7 @@ loader), jadi crawler menunggu konten dinamis termuat sebelum mengambil
 tautan artikel.
 """
 
+import argparse
 import asyncio
 import csv
 import json
@@ -35,29 +36,51 @@ from bs4 import BeautifulSoup
 from crawl4ai import AsyncWebCrawler, CrawlerRunConfig
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from query_config import KEYWORDS, START_DATE, END_DATE
+from query_config import KEYWORDS as ALL_KEYWORDS, START_DATE, END_DATE
 
 # Konfigurasi
 BASE_URL = "https://www.cnnindonesia.com"
 SEARCH_URL_TEMPLATE = "https://www.cnnindonesia.com/search?query={query}&page={page}"
+
+# --shard N --shards M: jalankan beberapa proses scrape_cnn.py paralel,
+# masing-masing menggarap 1/M kata kunci (diselang-seling KEYWORDS[N::M] biar
+# kategori PLTN/PLTU/UMUM merata di tiap proses). Tiap shard punya file
+# cache/checkpoint/output sendiri (nggak rebutan satu file yang sama), lalu
+# digabung lewat merge_articles.py di akhir. Default shard=0 shards=1 =
+# perilaku lama, satu proses menggarap semua kata kunci.
+_parser = argparse.ArgumentParser()
+_parser.add_argument("--shard", type=int, default=0)
+_parser.add_argument("--shards", type=int, default=1)
+_args, _ = _parser.parse_known_args()
+SHARD, SHARDS = _args.shard, _args.shards
+
+KEYWORDS: list[tuple[str, str]] = ALL_KEYWORDS[SHARD::SHARDS]
+_suffix = f"_shard{SHARD}" if SHARDS > 1 else ""
 
 # Kata kunci & rentang tahun: lihat crawler/query_config.py (dipakai bareng semua sumber).
 
 # Jaring pengaman jumlah halaman pencarian per kata kunci. Pencarian akan berhenti lebih cepat begitu satu halaman tidak membawa URL baru, tapi angka ini mencegah crawl "tak berujung" ke halaman yang sudah tidak relevan (hasil pengujian: relevansi menurun tajam setelah ~halaman 80).
 MAX_PAGES_PER_KEYWORD = 50
 
+BASE_DIR = Path(__file__).resolve().parent
+
 # Berkas cache JSONL: satu baris = satu artikel. Dipakai untuk resume.
-CACHE_FILE = Path("cnn_energy_cache.jsonl")
+CACHE_FILE = BASE_DIR / f"cnn_energy_cache{_suffix}.jsonl"
+
+# Checkpoint: kata kunci yang sudah tuntas (semua halaman pencarian + semua
+# artikelnya sudah dicoba). Dilewati kalau run berikutnya nemu kata kunci ini
+# lagi, jadi restart nggak perlu re-paginasi ulang kata kunci yang sudah selesai.
+COMPLETED_KEYWORDS_FILE = BASE_DIR / f"cnn_completed_keywords{_suffix}.json"
 
 # Hasil akhir setelah cache diekspor.
-OUTPUT_JSON = Path("hasil_scraping_cnn_attempt2.json")
-OUTPUT_CSV = Path("hasil_scraping_cnn_attempt2.csv")
+OUTPUT_JSON = BASE_DIR / f"hasil_scraping_cnn_attempt2{_suffix}.json"
+OUTPUT_CSV = BASE_DIR / f"hasil_scraping_cnn_attempt2{_suffix}.csv"
 
 # Waktu tunggu maksimum saat memuat halaman (ms).
 PAGE_TIMEOUT = 30000
 
 # Jeda antar-permintaan (detik) agar sopan terhadap server CNN.
-REQUEST_DELAY = 1.5
+REQUEST_DELAY = 1.0
 
 # Retry untuk kegagalan jaringan / anti-bot.
 MAX_FETCH_ATTEMPTS = 3
@@ -242,12 +265,12 @@ class ResilientCrawler:
 
 async def collect_urls_for_keyword(
     resilient: ResilientCrawler, query: str
-) -> list[str]:
-    """Telusuri semua halaman pencarian untuk satu kata kunci. Berhenti begitu satu halaman tidak membawa URL baru, atau setelah MAX_PAGES_PER_KEYWORD halaman (jaring pengaman).
-    """
+) -> tuple[list[str], bool]:
+    """Telusuri semua halaman pencarian untuk satu kata kunci. Berhenti begitu satu halaman tidak membawa URL baru, atau setelah MAX_PAGES_PER_KEYWORD halaman (jaring pengaman). Returns (urls, complete)."""
     print(f"\n=== Kata kunci: '{query}' ===")
     all_urls: list[str] = []
     seen_in_keyword: set[str] = set()
+    complete = True
 
     for page in range(1, MAX_PAGES_PER_KEYWORD + 1):
         search_url = SEARCH_URL_TEMPLATE.format(query=quote_plus(query), page=page)
@@ -255,6 +278,7 @@ async def collect_urls_for_keyword(
 
         if result is None:
             print(f"    Halaman {page}: gagal total setelah retry, hentikan paginasi.")
+            complete = False
             break
 
         page_urls = extract_article_urls(result.html)
@@ -269,26 +293,25 @@ async def collect_urls_for_keyword(
         print(f"    Halaman {page}: +{len(new_urls)} URL baru (total {len(all_urls)}).")
         await asyncio.sleep(REQUEST_DELAY)
 
-    return all_urls
+    return all_urls, complete
 
 def load_seen_urls() -> set[str]:
-    """Baca cache JSONL yang sudah ada agar bisa resume tanpa duplikat."""
+    """Baca SEMUA cache JSONL (punya shard ini + shard lain + cache lama
+    sebelum sharding) biar antar-shard nggak rebutan scrape URL yang sama."""
     seen: set[str] = set()
-    if not CACHE_FILE.exists():
-        return seen
+    for cache_path in sorted(BASE_DIR.glob("cnn_energy_cache*.jsonl")):
+        with open(cache_path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    record = json.loads(line)
+                    seen.add(record["url"])
+                except (json.JSONDecodeError, KeyError):
+                    continue
 
-    with open(CACHE_FILE, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                record = json.loads(line)
-                seen.add(record["url"])
-            except (json.JSONDecodeError, KeyError):
-                continue
-
-    print(f"Ditemukan cache: {len(seen)} artikel sudah pernah di-scrape sebelumnya.")
+    print(f"Ditemukan cache: {len(seen)} artikel sudah pernah di-scrape sebelumnya (semua shard).")
     return seen
 
 def append_to_cache(article: dict) -> None:
@@ -296,6 +319,23 @@ def append_to_cache(article: dict) -> None:
     with open(CACHE_FILE, "a", encoding="utf-8") as f:
         f.write(json.dumps(article, ensure_ascii=False) + "\n")
         f.flush()
+
+def load_completed_keywords() -> set[str]:
+    """Gabungan checkpoint punya shard ini + shard lain + checkpoint lama
+    sebelum sharding - satu kata kunci cuma pernah masuk ke satu shard, jadi
+    aman digabung tanpa risiko shard lain kerja dobel."""
+    completed: set[str] = set()
+    for path in BASE_DIR.glob("cnn_completed_keywords*.json"):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                completed.update(json.load(f))
+        except (json.JSONDecodeError, OSError):
+            continue
+    return completed
+
+def save_completed_keywords(completed: set[str]) -> None:
+    with open(COMPLETED_KEYWORDS_FILE, "w", encoding="utf-8") as f:
+        json.dump(sorted(completed), f, ensure_ascii=False, indent=2)
 
 def export_cache_to_final_files() -> int:
     """Ubah cache JSONL menjadi berkas JSON array + CSV akhir."""
@@ -337,13 +377,19 @@ def export_cache_to_final_files() -> int:
 
 async def main() -> None:
     seen_urls = load_seen_urls()
+    completed_keywords = load_completed_keywords()
+    if completed_keywords:
+        print(f"Kata kunci sudah tuntas dari run sebelumnya: {len(completed_keywords)}/{len(KEYWORDS)} - dilewati\n")
 
     resilient = ResilientCrawler()
     await resilient.start()
 
     try:
         for query, target in KEYWORDS:
-            urls = await collect_urls_for_keyword(resilient, query)
+            if query in completed_keywords:
+                continue
+
+            urls, pages_complete = await collect_urls_for_keyword(resilient, query)
 
             new_urls = [u for u in urls if u not in seen_urls]
 
@@ -363,11 +409,13 @@ async def main() -> None:
                 f"sisanya sudah ada di cache)."
             )
 
+            failed_articles = 0
             for url in candidate_urls:
                 result = await resilient.fetch(url, ARTICLE_CONFIG)
                 seen_urls.add(url)  # tandai sudah dicoba, sukses ataupun gagal
 
                 if result is None:
+                    failed_articles += 1
                     print(f"    [x] Lewati (gagal total): {url}")
                     continue
 
@@ -385,6 +433,18 @@ async def main() -> None:
                 append_to_cache(data)
                 print(f"    [v] Tersimpan: {data['judul'][:70]}")
                 await asyncio.sleep(REQUEST_DELAY)
+
+            # Checkpoint only when every search page and article succeeded.
+            # A failed page/article stays unfinished so a restart retries it.
+            if pages_complete and failed_articles == 0:
+                completed_keywords.add(query)
+                save_completed_keywords(completed_keywords)
+                export_cache_to_final_files()
+                print(f"    [checkpoint] '{query}': tuntas, file hasil sudah di-refresh")
+            else:
+                export_cache_to_final_files()
+                print(f"    [!] '{query}': belum tuntas (halaman gagal: {not pages_complete}, "
+                      f"artikel gagal: {failed_articles}); akan dicoba lagi saat restart")
     finally:
         await resilient.close()
 

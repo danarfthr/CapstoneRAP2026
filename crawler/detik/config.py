@@ -62,10 +62,10 @@ class ScraperConfig:
     ])
     
     # --- 8. File Paths ---
-    output_dir: Path = Path("data")
-    cache_file: Path = Path("data/detik_energy_cache.jsonl")
-    final_json: Path = Path("data/detik_energy_articles.json")
-    final_csv: Path = Path("data/detik_energy_articles.csv")
+    output_dir: Path = field(default_factory=lambda: Path(__file__).resolve().parent / "data")
+    cache_file: Path = field(default_factory=lambda: Path(__file__).resolve().parent / "data" / "detik_energy_cache.jsonl")
+    final_json: Path = field(default_factory=lambda: Path(__file__).resolve().parent / "data" / "detik_energy_articles.json")
+    final_csv: Path = field(default_factory=lambda: Path(__file__).resolve().parent / "data" / "detik_energy_articles.csv")
 
     def __post_init__(self):
         # Automatically create the 'data' folder when config is initialized

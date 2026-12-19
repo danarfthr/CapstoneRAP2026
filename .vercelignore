@@ -1,0 +1,5 @@
+# Large crawler/NLP inputs and local artifacts are not needed to build or run the API or dashboard.
+crawler/
+nlp/
+news_pipeline_and_db/
+.playwright-cli/

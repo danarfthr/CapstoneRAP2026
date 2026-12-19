@@ -41,6 +41,7 @@ from crawl4ai import (
 )
 
 from config import ARTICLE_SCHEMA, ARTICLE_WAIT_FOR
+from query_config import START_YEAR, END_YEAR
 
 # ---------------------------------------------------------------- konfigurasi
 # Semua "limiter" di script ini dikumpulin di sini biar gampang dicari.
@@ -303,18 +304,31 @@ async def main():
     hasil_map: dict[str, dict] = dict(progres_lama)
     gagal_permanen: list[str] = []
 
-    # Hitung jumlah artikel yang SUDAH tersimpan untuk setiap tahun
-    jumlah_per_tahun = defaultdict(int)
+    if not belum_selesai:
+        print("nggak ada yang perlu diambil, selesai.")
+        return
 
+    TAHUN_TARGET = list(range(START_YEAR, END_YEAR + 1))
+    tahun_target = sorted(
+        {it.get("tahun") for it in urls_meta if it.get("tahun") is not None}
+    )
+    if not tahun_target:
+        print("nggak ada URL dengan tahun valid, selesai.")
+        return
+
+    # Kelompokkan URL yang belum selesai berdasarkan tahun
+    per_tahun: dict[int, list[str]] = defaultdict(list)
+    for u in belum_selesai:
+        tahun = meta_by_url[u].get("tahun") or 0
+        if tahun in TAHUN_TARGET:
+            per_tahun[tahun].append(u)
+
+    # Hitung jumlah artikel yang SUDAH tersimpan untuk setiap tahun
+    jumlah_per_tahun: dict[int, int] = defaultdict(int)
     for item in hasil_map.values():
         tahun = item.get("tahun")
         if tahun is not None:
             jumlah_per_tahun[int(tahun)] += 1
-
-    # Target akhir dibagi rata ke semua tahun.
-    tahun_target = sorted(per_tahun.keys()) if 'per_tahun' in locals() else sorted(
-        {it.get("tahun") for it in urls_meta if it.get("tahun") is not None}
-    )
 
     TARGET_PER_TAHUN = TARGET_ARTICLES // len(tahun_target)
 
@@ -332,42 +346,9 @@ async def main():
         simpan(hasil_map)
         return
 
-    if not belum_selesai:
-        print("nggak ada yang perlu diambil, selesai.")
-        return
-
-     # ---------------------------------------------------------------
-    # Kelompokkan URL yang belum selesai berdasarkan tahun
-    # ---------------------------------------------------------------
-    per_tahun: dict[int, list[str]] = defaultdict(list)
-
-    for u in belum_selesai:
-        tahun = meta_by_url[u].get("tahun") or 0
-
-    if tahun in TAHUN_TARGET:
-        per_tahun[tahun].append(u)
-
-    # ---------------------------------------------------------------
-    # Hitung jumlah artikel yang SUDAH tersimpan per tahun
-    # ---------------------------------------------------------------
-    jumlah_per_tahun: dict[int, int] = defaultdict(int)
-
-    for item in hasil_map.values():
-        tahun = item.get("tahun")
-        if tahun is not None:
-            jumlah_per_tahun[int(tahun)] += 1
-
-    # ---------------------------------------------------------------
-    # Target artikel per tahun
-    # ---------------------------------------------------------------
-    TAHUN_TARGET = list(range(2021, 2027))
-
-    semua_tahun = TAHUN_TARGET
     semua_tahun = sorted(
         set(per_tahun.keys()) | set(jumlah_per_tahun.keys())
     )
-
-    TARGET_PER_TAHUN = TARGET_ARTICLES // len(semua_tahun)
 
     print("\n===== DISTRIBUSI ARTIKEL =====")
     print(f"Target total       : {TARGET_ARTICLES:,}")
@@ -430,17 +411,6 @@ async def main():
                 (len(urls_tahun) - 1) // BATCH_SIZE + 1
             )
 
-            print(
-                f"\n{'=' * 60}\n"
-                f"=== MULAI TAHUN {tahun} ===\n"
-                f"Sudah ada : {jumlah_tahun:,}\n"
-                f"Target    : {TARGET_PER_TAHUN:,}\n"
-                f"Kurang    : {masih_dibutuhkan:,}\n"
-                f"URL siap  : {len(urls_tahun):,}\n"
-                f"{'=' * 60}"
-            )
-
-            total_batch = (len(urls_tahun) - 1) // BATCH_SIZE + 1
             print(
                 f"\n{'=' * 60}\n"
                 f"=== MULAI TAHUN {tahun} ===\n"

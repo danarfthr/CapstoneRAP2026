@@ -29,7 +29,7 @@ class YouTubeSearcher:
             "quiet": True,
             "no_warnings": True,
             "ignoreerrors": True,
-            "extract_flat": "in_playlist",
+            # Full metadata is needed for upload_date; extract_flat leaves it null.
             "skip_download": True,
         }
 
@@ -50,7 +50,7 @@ class YouTubeSearcher:
             videos.append({
                 "video_id": video_id,
                 "video_title": entry.get("title") or "",
-                "video_url": entry.get("url") or f"https://www.youtube.com/watch?v={video_id}",
+                "video_url": entry.get("webpage_url") or f"https://www.youtube.com/watch?v={video_id}",
                 "video_channel": entry.get("channel") or entry.get("uploader") or "",
                 "video_channel_id": entry.get("channel_id") or entry.get("uploader_id") or "",
                 "video_view_count": entry.get("view_count"),
@@ -70,13 +70,15 @@ class CommentScraper:
     def __init__(self):
         self.downloader = YoutubeCommentDownloader()
 
-    def scrape_video(self, video: Dict, on_comment) -> int:
+    def scrape_video(self, video: Dict, on_comment) -> tuple[int, bool]:
         """
         Downloads comments for one video, calling on_comment(record) per comment.
-        Returns the number of comments saved. Failures are logged and skipped.
+        Returns (saved_count, completed). Transient failures return completed=False
+        so the caller can retry the video on the next run.
         """
         logger.info(f"Scraping comments for: {video['video_title']} ({video['video_id']})")
         saved = 0
+        completed = True
         try:
             comments = self.downloader.get_comments_from_url(
                 video["video_url"],
@@ -92,12 +94,17 @@ class CommentScraper:
                 saved += 1
         except RuntimeError as e:
             # YouTube raises "Failed to set sorting" when a video has comments disabled or none.
-            logger.warning(f"Skipping {video['video_id']}: {e}")
+            if "Failed to set sorting" in str(e):
+                logger.warning(f"Skipping {video['video_id']}: {e}")
+            else:
+                logger.error(f"Failed to scrape {video['video_id']}: {e}")
+                completed = False
         except Exception as e:
             logger.error(f"Failed to scrape {video['video_id']}: {type(e).__name__}: {e}")
+            completed = False
 
         logger.info(f"Saved {saved} comments for {video['video_id']}.")
-        return saved
+        return saved, completed
 
     @staticmethod
     def _build_record(comment: Dict, video: Dict) -> Dict:
@@ -161,8 +168,10 @@ class StorageManager:
 
     def mark_video_scraped(self, video_id: str, scraped: Set[str]) -> None:
         scraped.add(video_id)
-        with open(self.state_path, "w", encoding="utf-8") as f:
+        tmp = self.state_path.with_suffix(".json.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(sorted(scraped), f)
+        tmp.replace(self.state_path)
 
     def save_comment(self, record: Dict) -> None:
         """Appends one comment to the JSONL cache and flushes immediately."""
@@ -189,14 +198,15 @@ def stream_cache_records() -> Iterator[Dict]:
 
 
 def is_upload_date_within_range(upload_date: str) -> bool:
-    """True bila video_upload_date (format YYYYMMDD dari yt-dlp) tidak
-    diketahui, atau tahunnya berada dalam START_YEAR..END_YEAR."""
+    """True bila video_upload_date (format YYYYMMDD dari yt-dlp) berada
+    dalam START_YEAR..END_YEAR. Tanggal yang tidak diketahui ditolak agar
+    filter rentang tahun tidak lolos diam-diam."""
     if not upload_date or len(upload_date) < 4:
-        return True
+        return False
     try:
         year = int(upload_date[:4])
     except ValueError:
-        return True
+        return False
     return START_YEAR <= year <= END_YEAR
 
 
@@ -219,7 +229,7 @@ def run_scraper() -> None:
             if not is_upload_date_within_range(video.get("video_upload_date")):
                 logger.info(
                     f"Skipping {video_id}: upload date {video.get('video_upload_date')} "
-                    f"outside {START_YEAR}-{END_YEAR}."
+                    f"unknown or outside {START_YEAR}-{END_YEAR}."
                 )
                 continue
 
@@ -229,8 +239,11 @@ def run_scraper() -> None:
                 seen_comments.add(record["cid"])
                 storage.save_comment(record)
 
-            saved = scraper.scrape_video(video, on_comment=save_unique)
-            storage.mark_video_scraped(video_id, scraped_videos)
+            saved, completed = scraper.scrape_video(video, on_comment=save_unique)
+            if completed:
+                storage.mark_video_scraped(video_id, scraped_videos)
+            else:
+                logger.warning(f"Will retry {video_id} next run because scraping failed.")
 
             if saved:
                 time.sleep(config.video_sleep_sec)

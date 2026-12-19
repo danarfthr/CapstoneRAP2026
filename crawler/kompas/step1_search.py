@@ -39,10 +39,6 @@ from query_config import KEYWORDS, KEYWORDS_TEST, START_YEAR, END_YEAR
 # ---------------------------------------------------------------- konfigurasi
 
 MODE_TEST = False          # True = pakai KEYWORDS_TEST (5 query saja)
-MAX_PAGE_PER_TAHUN = None     # jaring pengaman - halaman_maks (dari total hasil
-                            # asli Kompas) yang beneran nyetop paginasi
-TAHUN_MIN = 2021
-TAHUN_MAX = 2026
 JEDA_ANTAR_HALAMAN = 3     # detik
 MAX_RETRY = 3
 JEDA_RETRY_AWAL = 5        # detik, dilipatgandakan tiap retry (backoff)
@@ -189,8 +185,8 @@ async def collect_links_tahun(crawler, keyword: str, target: str,
 
 async def main():
     daftar = KEYWORDS_TEST if MODE_TEST else KEYWORDS
-    tahun_list = list(range(TAHUN_MAX, TAHUN_MIN - 1, -1))
-    print(f"sumber: {SOURCE} | {len(daftar)} query | tahun {TAHUN_MIN}-{TAHUN_MAX}\n")
+    tahun_list = list(range(END_YEAR, START_YEAR - 1, -1))
+    print(f"sumber: {SOURCE} | {len(daftar)} query | tahun {START_YEAR}-{END_YEAR}\n")
 
     browser = BrowserConfig(
         headless=True,
