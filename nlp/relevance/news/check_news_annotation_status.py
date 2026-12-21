@@ -4,12 +4,12 @@ Dipakai sebelum menjalankan pipeline relevansi/stance News (mis.
 nlp/relevance/news/Relevancy_Pipeline_NLP_News_Comment_v2.ipynb) untuk tahu:
   - berapa banyak artikel Bronze yang sudah punya anotasi manusia (ground truth)
   - berapa yang belum -> analisis jalan tanpa bisa divalidasi di bagian itu
-  - breakdown per tahun (dipakai juga oleh check_news_data_last_year.py)
+  - breakdown per tahun (dipakai juga oleh check_news_last_year.py)
 Sumber anotasi:
   - Dataset/Anotasi/ANOTASI NEWS.xlsx  
   - Dataset/Anotasi/ANOTASI - FLEISS_ KAPPA.xlsx
 Laporan status, tidak menulis CSV ke out/.
-Jalankan dengan python Database/check_news_annotation_status.py
+Jalankan dengan python nlp/relevance/news/check_news_annotation_status.py
 """
 from __future__ import annotations
 

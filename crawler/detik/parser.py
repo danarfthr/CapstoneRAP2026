@@ -1,7 +1,7 @@
 import re
 from typing import List, Dict, Optional
 from bs4 import BeautifulSoup
-from config import config, logger
+from config import config
 from query_config import START_YEAR, END_YEAR
 
 def normalize_spaces(text: str) -> str:

@@ -3,15 +3,15 @@
 Yang diperbaiki dibanding notebook lama:
   * Panggilan API gagal (500/429/JSON rusak) di-retry; jika tetap gagal hasilnya 'unknown', TIDAK dianggap False.
   * Parser JSON toleran terhadap ```json ... ``` dan sisa teks di belakang JSON.
-  * Model, suhu, ukuran batch, dan prompt tidak hardcoded: prompt ada di nlp/prompts/*.txt.
+  * Model, suhu, ukuran batch, dan prompt tidak hardcoded: prompt ada di nlp/relevance/youtube/prompts/.
   * Batch dikelompokkan per video sehingga judul/deskripsi video cukup ditulis sekali.
   * Hasil berupa confusion matrix, recall/presisi/F1 kelas relevan (+ selang kepercayaan), dan daftar error.
 
 Contoh (dari folder CapstoneRAP2026):
-  python nlp/relevance_v2.py --dry-run                         # hanya lihat prompt, tanpa API
-  python nlp/relevance_v2.py                                   # v1_title, v2_title, v2_ctx pada set gold
-  python nlp/relevance_v2.py --configs v2_ctx --model gemini-2.5-flash --rpm 100 --tpm 200000
-  python nlp/relevance_v2.py --prompt-file nlp/prompts/prompt_saya.txt --configs custom
+  python nlp/relevance/youtube/relevance_v2.py --dry-run       # hanya lihat prompt, tanpa API
+  python nlp/relevance/youtube/relevance_v2.py                 # v1_title, v2_title, v2_ctx pada set gold
+  python nlp/relevance/youtube/relevance_v2.py --configs v2_ctx --model gemini-2.5-flash --rpm 100 --tpm 200000
+  python nlp/relevance/youtube/relevance_v2.py --prompt-file nlp/relevance/youtube/prompts/relevance_youtube_v2.txt --configs custom
 
 API key dibaca dari environment variable GEMMA / GOOGLE_API_KEY / GEMINI_API_KEY, atau dari Colab Secrets
 bernama GEMMA. Di Colab: !pip install -q google-genai
@@ -74,7 +74,7 @@ def clean_description(desc: str, max_chars: int = 450) -> str:
 
 def load_video_context(path: Path) -> dict:
     if not path.exists():
-        print(f"! {path} tidak ada -> konteks video hanya judul. Jalankan nlp/fetch_video_context.py dulu.")
+        print(f"! {path} tidak ada -> konteks video hanya judul. Jalankan nlp/shared/youtube/fetch_video_context.py dulu.")
         return {}
     df = pd.read_csv(path, dtype=str, keep_default_na=False)
     df = df[df["status"] == "ok"]

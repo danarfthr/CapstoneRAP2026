@@ -19,7 +19,7 @@ Output: data/articles_merged.json & data/articles_merged.csv
 import csv
 import json
 from pathlib import Path
-from typing import Dict, Iterator, Optional
+from typing import Dict, Iterator
 
 BASE_DIR = Path(__file__).parent
 

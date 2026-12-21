@@ -8,18 +8,17 @@
   * Panggilan API, throttle, retry, resume, dan parser JSON toleran dipinjam dari relevance_v2.py (tidak ditulis ulang).
 
 Contoh (dari folder CapstoneRAP2026):
-  python nlp/stance_v2.py --dry-run  # hanya lihat prompt, tanpa API
-  python nlp/stance_v2.py --stub  # uji alur dengan model palsu, tanpa API
-  python nlp/stance_v2.py  # majority, zero_shot, v2_ctx pada set gold
-  python nlp/stance_v2.py --configs v2_ctx --temperature 0.2
-  python nlp/stance_v2.py --prompt-file nlp/prompts/stance_saya.txt --configs custom
+  python nlp/stance/youtube/stance_v2.py --dry-run  # hanya lihat prompt, tanpa API
+  python nlp/stance/youtube/stance_v2.py --stub  # uji alur dengan model palsu, tanpa API
+  python nlp/stance/youtube/stance_v2.py  # majority, zero_shot, v2_ctx pada set gold
+  python nlp/stance/youtube/stance_v2.py --configs v2_ctx --temperature 0.2
+  python nlp/stance/youtube/stance_v2.py --prompt-file nlp/stance/youtube/prompts/stance_youtube_v2.txt --configs custom
 
 API key dibaca dari environment variable GEMMA / GOOGLE_API_KEY / GEMINI_API_KEY, atau dari Colab Secrets
 bernama GEMMA. Di Colab: !pip install -q google-genai
 """
 import argparse
 import json
-import math
 import re
 import sys
 import time
@@ -35,7 +34,7 @@ SHARED = HERE.parent.parent / "shared" / "youtube"  # data mentah YouTube dipaka
 # Pinjam engine dari pipeline relevansi (folder beda: nlp/relevance/youtube/)
 sys.path.insert(0, str(HERE.parent.parent / "relevance" / "youtube"))
 from relevance_v2 import (
-    FatalAPIError, GenAIClient, Throttle, backoff_seconds, clean_description,
+    FatalAPIError, GenAIClient, Throttle, backoff_seconds,
     est_tokens, get_api_key, load_video_context, wilson,
 )
 

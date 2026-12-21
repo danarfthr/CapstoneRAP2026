@@ -4,19 +4,6 @@
 **Dosen:** Rifki Afina Putri, S.T., M.S., Ph.D.  
 **Program Studi:** Ilmu Komputer, FMIPA, Universitas Gadjah Mada
 
-<!-- ## Daftar Isi
-
-- [Tim](#tim)
-- [Ringkasan Proyek](#ringkasan-proyek)
-- [Produk yang Dikembangkan](#produk-yang-dikembangkan)
-- [Metodologi](#metodologi)
-- [Sumber Data](#sumber-data)
-- [Struktur Tim & Pembagian Peran](#struktur-tim--pembagian-peran)
-- [Struktur Direktori](#struktur-direktori)
-- [Cara Menjalankan Crawler](#cara-menjalankan-crawler)
-- [Dokumen & Tautan Penting](#dokumen--tautan-penting)
-- [Status Saat Ini (update 16 September 2026)](#status-saat-ini) -->
-
 ## Tim
 
 - **Adzrha Auryn Alius** — 24/533582/PA/22594
@@ -114,11 +101,17 @@ CapstoneRAP2026/
 │   ├── kompas/             # Scraper artikel Kompas (2 tahap: cari URL, lalu ambil isi)
 │   └── youtubecomment/     # Scraper video + komentar YouTube
 ├── backend/                # API FastAPI (Postgres/Supabase)
-│   ├── main.py             # Semua endpoint + query dashboard
+│   ├── main.py             # Endpoint dashboard + settings
+│   ├── auth.py             # Guard admin token
+│   ├── credentials.py      # Endpoint kredensial API terenkripsi
+│   ├── db.py               # Connection pool Postgres
+│   ├── pipelines.py        # Endpoint pipeline/run
+│   ├── schema.sql          # Dump skema Supabase (referensi, bukan migrasi)
+│   ├── tests/              # Unit test logika backend
 │   ├── requirements.txt
 │   └── env.example
 ├── frontend/               # Dashboard Next.js 16 (App Router)
-│   ├── src/app/            # Route: /, /loading, /dashboard, /data, /api/*
+│   ├── src/app/            # Route: /, /loading, /dashboard, /data, /request, /api/*
 │   ├── src/components/     # UI per tahap
 │   └── src/lib/            # Filter, dataset, proxy backend
 ├── nlp/                    # Pipeline & evaluasi relevansi/stance/sentiment
@@ -129,7 +122,7 @@ CapstoneRAP2026/
 └── news_pipeline_and_db/   # Snapshot SQLite + notebook pipeline berita
 ```
 
-`backend/` membaca langsung database Postgres (Supabase) yang berisi hasil crawling dan anotasi; tidak ada skema atau migrasi di repo. `frontend/` mengambil data lewat route server `/api/dashboard` dan `/api/dataset`, lalu meneruskannya ke `BACKEND_URL`. `nlp/` berisi pipeline evaluasi offline, bukan service produksi; detailnya ada di [`nlp/README.md`](nlp/README.md). `news_pipeline_and_db/` menyimpan snapshot SQLite 42 artikel + notebook Colab final untuk pipeline berita, dan bukan database yang dipakai API.
+`backend/` membaca langsung database Postgres (Supabase) yang berisi hasil crawling dan anotasi. Skema database didokumentasikan sebagai dump referensi di [`backend/schema.sql`](backend/schema.sql); tidak ada migrasi atau data di repo sehingga database tidak bisa dibangun ulang hanya dari repo. `frontend/` mengambil data lewat route server `/api/dashboard` dan `/api/dataset`, lalu meneruskannya ke `BACKEND_URL`. `nlp/` berisi pipeline evaluasi offline, bukan service produksi; detailnya ada di [`nlp/README.md`](nlp/README.md). `news_pipeline_and_db/` menyimpan snapshot SQLite 42 artikel + notebook Colab final untuk pipeline berita, dan bukan database yang dipakai API.
 
 Kata kunci pencarian & rentang tahun (`START_YEAR`/`END_YEAR`) untuk keempat crawler didefinisikan satu kali di [`crawler/query_config.py`](crawler/query_config.py), supaya keempatnya konsisten menyasar topik PLTN/PLTU/UMUM yang sama dan tidak lagi terpisah-pisah.
 
@@ -227,11 +220,13 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp env.example .env              # isi DATABASE_URL dan DEFAULT_LABELER
+cp env.example .env              # isi DATABASE_URL, DEFAULT_LABELER, ADMIN_TOKEN, ENCRYPTION_KEY
 uvicorn main:app --reload --port 8000
 ```
 
-`DATABASE_URL` memakai connection string Postgres/Supabase. Jangan menaruh komentar `#` di belakang nilai — `python-dotenv` ikut membacanya sebagai bagian nilai.
+`DATABASE_URL` memakai connection string Postgres/Supabase. `ADMIN_TOKEN` melindungi endpoint perubahan settings/credentials/pipeline, dan `ENCRYPTION_KEY` harus sama dengan yang dipakai `nlp/worker.py`. Jangan menaruh komentar `#` di belakang nilai — `python-dotenv` ikut membacanya sebagai bagian nilai.
+
+Test backend: `python -m unittest discover -s tests`.
 
 Cek: `curl http://127.0.0.1:8000/api/health` -> `{"ok":true}`.
 
@@ -262,8 +257,8 @@ Keduanya di-deploy di Vercel dari branch `integration/all` (bukan `main`):
 
 | Project Vercel        | Root Directory | Framework | Environment Variables             |
 | --------------------- | -------------- | --------- | --------------------------------- |
-| `capstonerap2026`     | `frontend`     | Next.js   | `BACKEND_URL`                     |
-| `capstonerap2026-api` | `backend`      | FastAPI   | `DATABASE_URL`, `DEFAULT_LABELER` |
+| `capstonerap2026`     | `frontend`     | Next.js   | `BACKEND_URL`                                                       |
+| `capstonerap2026-api` | `backend`      | FastAPI   | `DATABASE_URL`, `DEFAULT_LABELER`, `ADMIN_TOKEN`, `ENCRYPTION_KEY` |
 
 Push ke `integration/all` otomatis memicu deployment produksi kedua project. Deploy manual dari root repo:
 
@@ -283,12 +278,14 @@ Jangan deploy dari dalam `backend/`: root directory project sudah `backend`, seh
 - **Frontend:** [`frontend/README.md`](frontend/README.md)
 - **NLP:** [`nlp/README.md`](nlp/README.md)
 
-## Status Saat Ini (update 23 November 2026)
+## Status Saat Ini
+
+_Update terakhir: 23 November 2026._
 
 - **Data**: 18.665 artikel berita gabungan dari CNN Indonesia (10.731), Kompas (5.284), dan Detik (2.650), plus 74.259 komentar YouTube. File hasil ada di `crawler/data/` dan `crawler/youtubecomment/data/`.
 - **NLP**: pipeline relevansi, stance, dan sentiment untuk komentar YouTube sudah dievaluasi dan hasilnya tersimpan di [`nlp/`](nlp/README.md). Pipeline berita (relevansi + ekstraksi aktor + stance) terdokumentasi di [`news_pipeline_and_db/`](news_pipeline_and_db/).
-- **Backend**: API FastAPI live di Vercel, membaca database Postgres/Supabase dan menyajikan endpoint dashboard, dataset, komentar, dan stance berita.
-- **Frontend**: dashboard Next.js live di Vercel dengan halaman landing, filter, loading, dashboard, dan data view.
+- **Backend**: API FastAPI live di Vercel, membaca database Postgres/Supabase dan menyajikan endpoint dashboard, dataset, komentar, stance berita, settings, pipeline, dan credentials.
+- **Frontend**: dashboard Next.js live di Vercel dengan halaman landing, filter, loading, dashboard, data view, dan halaman request untuk model yang belum dianalisis.
 - **Deployment**: branch produksi `integration/all`; push ke branch itu otomatis men-deploy frontend dan backend.
 
 > Tolong untuk status selalu diupdate setiap minggu ya ges ya :)

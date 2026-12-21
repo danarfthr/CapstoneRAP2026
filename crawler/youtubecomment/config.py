@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from query_config import KEYWORDS, START_YEAR, END_YEAR
+from query_config import KEYWORDS
 
 @dataclass
 class ScraperConfig:

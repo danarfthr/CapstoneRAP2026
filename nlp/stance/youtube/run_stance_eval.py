@@ -1,6 +1,6 @@
 """Berkas arsip run: evaluasi stance komentar YouTube (majority vs zero_shot vs v2_ctx).
 Jalankan dari folder CapstoneRAP2026, setelah API key di-set (PowerShell: $env:GEMMA="..."):
-  python nlp/run_stance_eval.py
+  python nlp/stance/youtube/run_stance_eval.py
 Untuk run lain dengan parameter berbeda (model lain, prompt yang sudah dituning, dst), salin berkas ini jadi run_stance_eval_v3.py dkk dan ubah RUN_* di bawah. Jangan menimpa run yang sudah tercatat di run_log_stance.md, agar riwayat percobaan tidak hilang.
 """
 import subprocess

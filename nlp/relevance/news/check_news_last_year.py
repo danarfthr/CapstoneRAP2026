@@ -10,7 +10,7 @@ Dua hal yang dievaluasi:
   2. KELENGKAPAN -- field wajib (title/content/n_chars) vs field yang memang
      sejak awal sebagian kosong (author/tags/kanal/lead -- lihat KAMUS_DATA.md)
 
-Jalankan: python Database/check_news_last_year.py
+Jalankan: python nlp/relevance/news/check_news_last_year.py
 """
 from __future__ import annotations
 

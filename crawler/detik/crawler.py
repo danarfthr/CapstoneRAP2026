@@ -1,10 +1,10 @@
 import asyncio
 import random
 import urllib.parse
-from typing import Set, Callable, Awaitable, List
+from typing import Set, Callable, Awaitable
 
 import aiohttp
-from aiohttp import ClientSession, ClientResponseError
+from aiohttp import ClientSession
 
 from config import config, logger
 from parser import parse_article_html, parse_search_results

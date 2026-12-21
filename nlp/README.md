@@ -64,6 +64,18 @@ Hasil (lihat `results/summary_sentiment_latest.csv`): `v2_pedoman` accuracy 80% 
 
 `Relevancy_Pipeline_NLP_News_Comment_v2.ipynb` — notebook Colab milik rekan tim untuk berita (bukan YouTube). Lihat isinya untuk detail; arsitektur serupa (KWIC + Rubric-Based Prompt).
 
+## Produksi, worker, dan loader database
+
+| Berkas | Fungsi |
+| --- | --- |
+| `worker.py` | Klaim run `queued`, label stance/sentiment YouTube per batch, update progress + heartbeat; butuh `DATABASE_URL` dan `ENCRYPTION_KEY` (sama dengan backend). Opsi `--once`, `--stub`. |
+| `run_with_settings.py` | Jalankan `stance`/`sentiment` dengan model aktif halaman Settings (atau `--config-id N`); hasil ke `results/settings_runs/`. |
+| `load_gold_youtube.py` | Muat CSV hasil stance+sentiment YouTube ke Supabase gold; dry-run default, `--commit` untuk menulis. |
+| `load_news_results.py` | Muat CSV master pipeline berita (relevansi + stance aktor) ke Supabase; dry-run default, `--commit` untuk menulis. |
+| `shared/settings_client.py` | Klien model dari `ref.model_config` untuk `run_with_settings.py` dan `worker.py`. |
+
+Jalankan dari root repo. Worker dan loader membaca kredensial dari environment atau `backend/.env`.
+
 ## Cara membaca hasil evaluasi (semua pipeline)
 
 - **Relevansi**: set gold 80% relevan → akurasi mentah menyesatkan. Lihat `recall`/`specificity`, serta `prec@20%`/`prec@30%` (perkiraan presisi bila data asli cuma 20-30% relevan).

@@ -11,3 +11,6 @@ __pycache__/
 
 # Browser automation artifacts
 .playwright-cli/
+
+# macOS metadata
+.DS_Store
