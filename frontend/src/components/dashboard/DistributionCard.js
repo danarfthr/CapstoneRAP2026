@@ -1,7 +1,6 @@
 /**
  * DistributionCard — Bar horizontal bertumpuk untuk distribusi persentase.
- * Dipakai untuk "Sentiment Distribution" (komentar YouTube) dan
- * "Stance Distribution" (artikel berita).
+ * Dipakai untuk "Sentiment Distribution" (komentar YouTube).
  *
  * Props:
  * - segments : [{ key, label }] urutan segmen dari kiri ke kanan

@@ -6,11 +6,11 @@
  *
  *   Kartu                         | YouTube + News | YouTube saja | News saja
  *   ------------------------------|----------------|--------------|----------
- *   Sentiment Distribution        |       ✓        |      ✓       |    –
- *   Stance Distribution           |       ✓        |      ✓       |    ✓
+ *   Sentiment Distribution (kiri) |       ✓        |      ✓       |    –
+ *   Stance Distribution (kiri)    | YouTube & News | YouTube      | News
+ *   Stance Sources (pie, kanan)   |       ✓        |      –       |    –
  *   Top Discussion Topics         |   ✓ sentimen   | ✓ sentimen (lebar) | ✓ stance
  *   Top Actor in News (ringkasan) |   ✓ sentimen   |      –       | ✓ stance
- *   Stance Sources                |       ✓        |      –       |    –
  *   Top Actor in News (detail)    |       ✓        |      –       |    ✓
  *   Most Discussed Topics         |   + sentimen   |  + sentimen  | + stance
  *   Breakdown                     | Sentiment & Stance | Sentiment & Stance | Stance saja
@@ -23,6 +23,7 @@
 import DistributionCard from "./DistributionCard";
 import RankedListCard, { SENTIMENT_OPTIONS, STANCE_OPTIONS } from "./RankedListCard";
 import StanceSources from "./StanceSources";
+import StanceDistribution from "./StanceDistribution";
 import TopActorDetail from "./TopActorDetail";
 import MostDiscussedTopics from "./MostDiscussedTopics";
 import SentimentStanceBreakdown from "./SentimentStanceBreakdown";
@@ -33,12 +34,6 @@ const SENTIMENT_SEGMENTS = [
   { key: "negative", label: "Negative" },
   { key: "neutral", label: "Neutral" },
   { key: "positive", label: "Positive" },
-];
-
-const STANCE_SEGMENTS = [
-  { key: "against", label: "Oppose" },
-  { key: "neutral", label: "Neutral" },
-  { key: "support", label: "Support" },
 ];
 
 // Ikon kecil di samping dropdown "Top Negative/Neutral/Positive"
@@ -60,24 +55,7 @@ export default function AnalysisSection({ type, data, platforms, sectionRef }) {
     sources: hasYoutube && hasNews,
   };
 
-  // Baris 1 & 2: daftar kartu yang tampil, supaya jumlah kolom grid pas
-  const distributionCards = [
-    show.sentiment && (
-      <DistributionCard
-        key="sentiment"
-        title="Sentiment Distribution"
-        segments={SENTIMENT_SEGMENTS}
-        data={data.sentimentDistribution}
-      />
-    ),
-    <DistributionCard
-      key="stance"
-      title="Stance Distribution"
-      segments={STANCE_SEGMENTS}
-      data={data.stanceDistribution}
-    />,
-  ].filter(Boolean);
-
+  // Baris 2: top topik & top aktor
   const summaryCards = [
     // Ada data sentimen (YouTube) → dropdown sentimen; News saja → dropdown stance.
     // key dibedakan supaya pilihan dropdown ter-reset saat mode berganti.
@@ -120,7 +98,6 @@ export default function AnalysisSection({ type, data, platforms, sectionRef }) {
           options={STANCE_OPTIONS}
         />
       )),
-    show.sources && <StanceSources key="sources" data={data.stanceSources} />,
   ].filter(Boolean);
 
   return (
@@ -128,12 +105,22 @@ export default function AnalysisSection({ type, data, platforms, sectionRef }) {
       <h2 className={styles.sectionTitle}>{type.label} Public Analysis</h2>
       <p className={styles.sectionDescription}>{data.description}</p>
 
-      {/* Baris 1: distribusi sentimen / stance */}
-      <div className={styles.cardGrid} data-columns={distributionCards.length}>
-        {distributionCards}
+      {/* Baris 1: kiri (2/3) sentimen + stance per sumber, kanan (1/3) pie sumber */}
+      <div className={styles.distributionLayout} data-columns={show.sources ? 2 : 1}>
+        <div className={styles.distributionStack}>
+          {show.sentiment && (
+            <DistributionCard
+              title="Sentiment Distribution"
+              segments={SENTIMENT_SEGMENTS}
+              data={data.sentimentDistribution}
+            />
+          )}
+          <StanceDistribution data={data.stanceSources?.sourceBreakdown} platforms={platforms} />
+        </div>
+        {show.sources && <StanceSources data={data.stanceSources} />}
       </div>
 
-      {/* Baris 2: top topik, top aktor, sumber stance */}
+      {/* Baris 2: top topik & top aktor */}
       <div className={styles.cardGrid} data-columns={summaryCards.length}>
         {summaryCards}
       </div>

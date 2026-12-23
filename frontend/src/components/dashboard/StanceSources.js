@@ -1,45 +1,33 @@
 /**
- * StanceSources — Porsi tiap sumber data (YouTube/News) dan
- * breakdown sentimen per sumber (positive/neutral/negative).
+ * StanceSources — Pie chart porsi tiap sumber data (YouTube/News).
+ * Breakdown stance per sumber ada di StanceDistribution.
  */
 "use client";
 
 import { Card } from "./Card";
+import PieChart from "./PieChart";
 import styles from "./dashboard.module.css";
+
+// Warna per sumber: YouTube merah, News biru
+const SOURCE_COLORS = {
+  youtube: "#e0302a",
+  news: "#3b6fd4",
+};
 
 export default function StanceSources({ data }) {
   if (!data) return null;
 
-  return (
-    <Card title="Stance Sources" icon="☰" iconLabel="Filter sources" className={styles.cardTall}>
-      {/* Persentase tiap sumber */}
-      <div className={styles.shareList}>
-        {data.sourcePercentage.map((item) => (
-          <div key={item.source} className={styles.shareRow}>
-            <span>{item.source}</span>
-            <div className={styles.shareTrack}>
-              <span style={{ width: `${item.percentage}%` }} />
-            </div>
-            <strong>{item.percentage}%</strong>
-          </div>
-        ))}
-      </div>
+  const segments = data.sourcePercentage.map((item) => ({
+    key: item.source,
+    label: item.source,
+    value: item.percentage,
+    color: SOURCE_COLORS[item.source.toLowerCase()] ?? "var(--color-neutral)",
+  }));
 
-      {/* Breakdown sentimen per sumber */}
-      <div className={styles.breakdownList}>
-        {data.sourceBreakdown.map((item) => (
-          <div key={item.source} className={styles.breakdownRow}>
-            <span>{item.source}</span>
-            <div
-              className={styles.stackedBar}
-              aria-label={`${item.source}: ${item.positive}% positive, ${item.neutral}% neutral, ${item.negative}% negative`}
-            >
-              <i className={styles.positive} style={{ flex: item.positive }} />
-              <i className={styles.neutral} style={{ flex: item.neutral }} />
-              <i className={styles.negative} style={{ flex: item.negative }} />
-            </div>
-          </div>
-        ))}
+  return (
+    <Card title="Stance Sources" className={styles.cardFill}>
+      <div className={styles.pieCenter}>
+        <PieChart segments={segments} />
       </div>
     </Card>
   );
