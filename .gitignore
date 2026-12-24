@@ -4,3 +4,16 @@ __pycache__/
 
 # Crawler run logs (regenerated every run, not meant for version control)
 *.log
+
+# Secrets & local environment
+.env
+.env.*
+.venv/
+
+# Large datasets, checkpoints, outputs & local SQLite DBs
+news_dataset.csv
+*checkpoint*.csv
+shards_10_friends/
+checkpoints/
+outputs/
+*.db

@@ -32,9 +32,10 @@ KEYWORDS = [
     ("radiasi nuklir", "PLTN"),
     ("keselamatan nuklir", "PLTN"),
     ("uranium Indonesia", "PLTN"),
-    ("thorium", "PLTN"),
+    ("thorium PLTN", "PLTN"),
+    ("thorium nuklir Indonesia", "PLTN"),
     ("BATAN nuklir", "PLTN"),
-    ("BAPETEN", "PLTN"),
+    ("BAPETEN PLTN nuklir", "PLTN"),
     ("BRIN nuklir", "PLTN"),
     ("IAEA Indonesia", "PLTN"),
     ("kebijakan nuklir nasional", "PLTN"),
@@ -61,7 +62,7 @@ KEYWORDS = [
     ("PLTU Celukan Bawang", "PLTU"),
     ("PLTU captive smelter", "PLTU"),
     ("co-firing biomassa PLTU", "PLTU"),
-    ("ekspor batu bara listrik", "PLTU"),
+    ("pasokan batu bara PLTU", "PLTU"),
     ("harga batu bara PLN", "PLTU"),
 
     # lintas dua-duanya

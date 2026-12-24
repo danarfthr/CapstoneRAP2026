@@ -4,6 +4,12 @@
 **Dosen:** Rifki Afina Putri, S.T., M.S., Ph.D.  
 **Program Studi:** Ilmu Komputer, FMIPA, Universitas Gadjah Mada
 
+> **Update Terbaru — News Pipeline V4 (`news_pipeline_and_db/`):**  
+> Kode pipeline berita telah diperbarui ke **V4** (multi-target TSE, `canonicalize_actors` 0 false-merge, konsolidasi `discussion_topic`, preservasi byline opini, multi-key pool, & progress timestamped).  
+> - **Wajib baca catatan update:** [`news_pipeline_and_db/UPDATE_NOTES_V4.md`](news_pipeline_and_db/UPDATE_NOTES_V4.md)  
+> - **Kontrak integrasi web:** [`news_pipeline_and_db/WEB_INTEGRATION_CONTRACT.md`](news_pipeline_and_db/WEB_INTEGRATION_CONTRACT.md)  
+> - **Data hasil penuh (20.205 artikel) & checkpoint di Google Drive:** [v4_full_2026-12-24](https://drive.google.com/drive/folders/1GMySe4d5y1UfX10gZzQIr72pdyLFscF7) *(database `*.db`, CSV besar, dan `.env` tidak disimpan di GitHub).*
+
 <!-- ## Daftar Isi
 
 - [Tim](#tim)
