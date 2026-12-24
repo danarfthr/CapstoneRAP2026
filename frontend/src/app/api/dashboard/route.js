@@ -19,7 +19,6 @@ import { NextResponse } from "next/server";
 // ============================================================================
 
 const pltuData = {
-  title: "PLTU Public Analysis",
   description:
     "Public perception and discussion insights surrounding coal-fired power plants based on multi-platform social listening data.",
 
@@ -31,15 +30,7 @@ const pltuData = {
     total: 3845,
   },
 
-  // -- Stance Distribution (News articles) --
-  stanceDistribution: {
-    support: { count: 225, percentage: 15 },
-    against: { count: 900, percentage: 60 },
-    neutral: { count: 375, percentage: 25 },
-    total: 1500,
-  },
-
-  // -- Top Discussion Topics & Sentiment (per sentimen: negative, neutral, positive) --
+  // -- Top Discussion Topics & Sentiment — YouTube (per sentimen: negative, neutral, positive) --
   topDiscussionTopics: {
     negative: [
       { rank: 1, topic: "Air Pollution", mentions: 34200 },
@@ -61,8 +52,8 @@ const pltuData = {
     ],
   },
 
-  // -- Top Discussion Topics & Stance (per stance: oppose, neutral, support) --
-  // Dipakai saat user hanya memilih platform News
+  // -- Top Discussion Topics & Stance — News (per stance: oppose, neutral, support) --
+  // Dipakai setiap kali platform News dipilih
   topDiscussionTopicsByStance: {
     oppose: [
       { rank: 1, topic: "Polusi Udara", mentions: 12400 },
@@ -84,30 +75,8 @@ const pltuData = {
     ],
   },
 
-  // -- Top Actor in News (per sentimen: negative, neutral, positive) --
-  topActorSummary: {
-    negative: [
-      { rank: 1, name: "Prabowo", mentions: 34200 },
-      { rank: 2, name: "Bahlil", mentions: 28100 },
-      { rank: 3, name: "Gibran", mentions: 22500 },
-      { rank: 4, name: "Buna Teddy", mentions: 15800 },
-    ],
-    neutral: [
-      { rank: 1, name: "PLN", mentions: 30500 },
-      { rank: 2, name: "DPR RI", mentions: 24200 },
-      { rank: 3, name: "Kementerian ESDM", mentions: 18900 },
-      { rank: 4, name: "BAPPENAS", mentions: 13400 },
-    ],
-    positive: [
-      { rank: 1, name: "Jokowi", mentions: 28900 },
-      { rank: 2, name: "Kementerian ESDM", mentions: 23100 },
-      { rank: 3, name: "PLN", mentions: 19500 },
-      { rank: 4, name: "Greenpeace", mentions: 14200 },
-    ],
-  },
-
   // -- Top Actor in News (per stance: oppose, neutral, support) --
-  // Dipakai saat user hanya memilih platform News
+  // Dipakai setiap kali platform News dipilih
   topActorSummaryByStance: {
     oppose: [
       { rank: 1, name: "Greenpeace", mentions: 11800 },
@@ -296,9 +265,8 @@ const pltuData = {
 };
 
 const pltnData = {
-  title: "PLTN Public Analysis",
   description:
-    "Public perception and discussion insights surrounding coal-fired power plants based on multi-platform social listening data.",
+    "Public perception and discussion insights surrounding nuclear power plants based on multi-platform social listening data.",
 
   // -- Sentiment Distribution --
   sentimentDistribution: {
@@ -308,15 +276,7 @@ const pltnData = {
     total: 4250,
   },
 
-  // -- Stance Distribution --
-  stanceDistribution: {
-    support: { count: 580, percentage: 41.4 },
-    against: { count: 450, percentage: 32.1 },
-    neutral: { count: 370, percentage: 26.4 },
-    total: 1400,
-  },
-
-  // -- Top Discussion Topics --
+  // -- Top Discussion Topics & Sentiment — YouTube --
   topDiscussionTopics: {
     negative: [
       { rank: 1, topic: "Keamanan Nuklir", mentions: 38500 },
@@ -338,7 +298,7 @@ const pltnData = {
     ],
   },
 
-  // -- Top Discussion Topics & Stance (dipakai saat user hanya memilih News) --
+  // -- Top Discussion Topics & Stance — News (dipakai setiap kali News dipilih) --
   topDiscussionTopicsByStance: {
     oppose: [
       { rank: 1, topic: "Keamanan Nuklir", mentions: 13600 },
@@ -360,29 +320,7 @@ const pltnData = {
     ],
   },
 
-  // -- Top Actor in News --
-  topActorSummary: {
-    negative: [
-      { rank: 1, name: "Greenpeace", mentions: 31200 },
-      { rank: 2, name: "WALHI", mentions: 24800 },
-      { rank: 3, name: "Warga Lokal", mentions: 19500 },
-      { rank: 4, name: "Aktivis Lingkungan", mentions: 14100 },
-    ],
-    neutral: [
-      { rank: 1, name: "DPR RI", mentions: 28500 },
-      { rank: 2, name: "Kementerian ESDM", mentions: 23200 },
-      { rank: 3, name: "BAPPENAS", mentions: 17800 },
-      { rank: 4, name: "Akademisi", mentions: 13500 },
-    ],
-    positive: [
-      { rank: 1, name: "BRIN", mentions: 35800 },
-      { rank: 2, name: "IAEA", mentions: 29400 },
-      { rank: 3, name: "Kementerian ESDM", mentions: 24100 },
-      { rank: 4, name: "Prabowo", mentions: 18600 },
-    ],
-  },
-
-  // -- Top Actor in News per stance (dipakai saat user hanya memilih News) --
+  // -- Top Actor in News per stance (dipakai setiap kali News dipilih) --
   topActorSummaryByStance: {
     oppose: [
       { rank: 1, name: "WALHI", mentions: 10400 },

@@ -46,7 +46,7 @@ export default function RankedListCard({
   const tone = options.find((option) => option.value === selected)?.tone;
 
   return (
-    <Card title={title} icon="⋮" iconLabel="More options" className={styles.cardTall}>
+    <Card title={title} className={styles.cardTall}>
       <label className={styles.sentimentFilter}>
         <span className={styles.filterMark} data-sentiment={tone} aria-hidden="true">
           {marks[selected]}

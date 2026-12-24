@@ -2,7 +2,7 @@
  * AnalysisFilterModal — [2] POP-UP "Select Analysis Detail"
  *
  * Dibuka dari tombol "Start Analysis" di landing. User memilih:
- *   - model LLM (default Gemma; klik nama model → advanced settings untuk
+ *   - model LLM (default: YouTube gemma-4-26b-a4b-it, News gemini-3.1-flash-lite; klik nama model → advanced settings untuk
  *     memilih provider + API key + model, lihat modelConfig.js)
  *   - jenis pembangkit (PLTU / PLTN)
  *   - platform (Youtube / News)
@@ -31,11 +31,11 @@ import {
   TIME_RANGES,
 } from "@/lib/analysisFilter";
 import {
+  DEFAULT_MODEL,
   DEFAULT_MODEL_ID,
   DEFAULT_PROVIDER,
   LLM_PROVIDERS,
   NEW_MODEL_ESTIMATE_HOURS,
-  defaultModelLabel,
   findModel,
   findProvider,
   isAnalyzed,
@@ -45,6 +45,7 @@ import {
   modelDisplayName,
   saveModelConfig,
 } from "./modelConfig";
+import DefaultModelLines from "./DefaultModelLines";
 import styles from "./popup.module.css";
 
 // Kalau /api/models gagal, anggap hanya model default yang sudah dianalisis
@@ -314,12 +315,19 @@ function ModelSelector({ config, onChange, analyzed, needsProcessing, isOpen, on
         <span className={styles.modelIcon} aria-hidden="true">
           <SparkleIcon />
         </span>
-        <span className={styles.modelName}>{modelName}</span>
+        <span className={styles.modelName}>{isDefault ? <DefaultModelLines /> : modelName}</span>
         <span className={`${styles.modelBadge} ${isDefault ? "" : styles.modelBadgeCustom}`}>
           {isDefault ? "Default" : "Own API key"}
         </span>
         <span className={styles.modelAction}>
-          {isOpen ? "Hide advanced" : "Change"}
+          {isOpen ? (
+            <span className={styles.modelActionStacked}>
+              <span>Hide</span>
+              <span>advanced</span>
+            </span>
+          ) : (
+            "Change"
+          )}
           <svg
             className={styles.modelChevron}
             width="14"
@@ -362,12 +370,18 @@ function ModelSelector({ config, onChange, analyzed, needsProcessing, isOpen, on
                     <button
                       key={`${entry.provider}:${entry.model}`}
                       type="button"
-                      className={`${styles.chip} ${active ? styles.chipActive : ""}`}
+                      className={`${styles.chip} ${active ? styles.chipActive : ""} ${isDefaultEntry ? styles.chipStacked : ""}`}
                       aria-pressed={active}
                       onClick={() => pickAnalyzed(entry)}
                       disabled={disabled}
                     >
-                      {modelDisplayName(entry)}
+                      {isDefaultEntry ? (
+                        <span>
+                          <DefaultModelLines />
+                        </span>
+                      ) : (
+                        modelDisplayName(entry)
+                      )}
                       <span className={styles.chipMeta}>
                         {isDefaultEntry ? "Default" : findProvider(entry.provider).name}
                       </span>
@@ -481,7 +495,7 @@ function ModelSelector({ config, onChange, analyzed, needsProcessing, isOpen, on
 
           <p className={styles.advancedNote}>
             {isDefault
-              ? `Uses the built-in ${defaultModelLabel()} model. Pick another provider to use your own API key.`
+              ? `Uses the built-in models: ${DEFAULT_MODEL.perPlatform.map(({ platform, model }) => `${model} for ${platform}`).join(" and ")}. Pick another provider to use your own API key.`
               : "Your key is checked once with the provider and kept only in this browser session. Please limit your token budget on the provider side — you are billed directly by the provider for any usage."}
           </p>
 
@@ -492,7 +506,7 @@ function ModelSelector({ config, onChange, analyzed, needsProcessing, isOpen, on
               onClick={() => setProvider(DEFAULT_PROVIDER)}
               disabled={disabled}
             >
-              Reset to default ({defaultModelLabel()})
+              Reset to default models
             </button>
           )}
         </div>

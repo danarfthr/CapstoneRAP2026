@@ -7,14 +7,18 @@
  */
 "use client";
 
-import { Badge, Card } from "./Card";
+import { Badge, Card, YOUTUBE_ONLY_NOTE } from "./Card";
 import styles from "./dashboard.module.css";
 
 export default function MostDiscussedTopics({ data, showSentiment = true }) {
   if (!data?.length) return null;
 
   return (
-    <Card title="Most Discussed Specific Topics" className={styles.cardSpaced}>
+    <Card
+      title="Most Discussed Specific Topics"
+      note={showSentiment ? YOUTUBE_ONLY_NOTE : undefined}
+      className={styles.cardSpaced}
+    >
       <div className={styles.tableScroll}>
         <table className={`${styles.table} ${styles.tableTwoCol}`}>
           <thead>

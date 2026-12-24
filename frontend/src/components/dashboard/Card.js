@@ -1,29 +1,25 @@
 /**
  * Card & Badge — Elemen dasar yang dipakai semua kartu dashboard.
  *
- * Card  : kotak putih dengan judul (+ tombol ikon opsional di kanan)
+ * Card  : kotak putih dengan judul (+ catatan kecil opsional di bawah isi)
  * Badge : label berwarna untuk sentimen/stance (negative, neutral, positive,
  *         support, oppose/against)
  */
 import styles from "./dashboard.module.css";
 
-export function Card({ title, icon, iconLabel, className = "", children }) {
+/** Catatan sumber data untuk kartu berbasis sentimen. */
+export const YOUTUBE_ONLY_NOTE = "*Data source: YouTube comments only.";
+
+export function Card({ title, note, className = "", children }) {
   return (
     <div className={`${styles.card} ${className}`}>
       <div className={styles.cardHeading}>
-        <h3 className={styles.cardTitle}>{title}</h3>
-        {icon && (
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={iconLabel}
-            title={iconLabel}
-          >
-            {icon}
-          </button>
-        )}
+        <h3 className={styles.cardTitle} title={title}>
+          {title}
+        </h3>
       </div>
       {children}
+      {note && <p className={styles.cardNote}>{note}</p>}
     </div>
   );
 }

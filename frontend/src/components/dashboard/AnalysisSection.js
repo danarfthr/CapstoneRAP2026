@@ -9,8 +9,9 @@
  *   Sentiment Distribution (kiri) |       ✓        |      ✓       |    –
  *   Stance Distribution (kiri)    | YouTube & News | YouTube      | News
  *   Stance Sources (pie, kanan)   |       ✓        |      –       |    –
- *   Top Discussion Topics         |   ✓ sentimen   | ✓ sentimen (lebar) | ✓ stance
- *   Top Actor in News (ringkasan) |   ✓ sentimen   |      –       | ✓ stance
+ *   Top Discussion (YouTube)      |   ✓ sentimen   | ✓ sentimen (lebar) |    –
+ *   Top Discussion (News)         |    ✓ stance    |      –       | ✓ stance
+ *   Top Actor in News (ringkasan) |    ✓ stance    |      –       | ✓ stance
  *   Top Actor in News (detail)    |       ✓        |      –       |    ✓
  *   Most Discussed Topics         |   + sentimen   |  + sentimen  | + stance
  *   Breakdown                     | Sentiment & Stance | Sentiment & Stance | Stance saja
@@ -20,6 +21,7 @@
  */
 "use client";
 
+import { YOUTUBE_ONLY_NOTE } from "./Card";
 import DistributionCard from "./DistributionCard";
 import RankedListCard, { SENTIMENT_OPTIONS, STANCE_OPTIONS } from "./RankedListCard";
 import StanceSources from "./StanceSources";
@@ -39,7 +41,6 @@ const SENTIMENT_SEGMENTS = [
 // Ikon kecil di samping dropdown "Top Negative/Neutral/Positive"
 const TOPIC_MARKS = { negative: "⊗", neutral: "•", positive: "+" };
 const TOPIC_STANCE_MARKS = { oppose: "⊗", neutral: "•", support: "+" };
-const ACTOR_MARKS = { negative: "♟", neutral: "♟", positive: "♟" };
 const ACTOR_STANCE_MARKS = { oppose: "♟", neutral: "♟", support: "♟" };
 
 export default function AnalysisSection({ type, data, platforms, sectionRef }) {
@@ -55,49 +56,41 @@ export default function AnalysisSection({ type, data, platforms, sectionRef }) {
     sources: hasYoutube && hasNews,
   };
 
-  // Baris 2: top topik & top aktor
+  // Baris 2: top topik (YouTube & News terpisah) & top aktor
   const summaryCards = [
-    // Ada data sentimen (YouTube) → dropdown sentimen; News saja → dropdown stance.
-    // key dibedakan supaya pilihan dropdown ter-reset saat mode berganti.
-    show.sentiment ? (
+    // Topik YouTube → dropdown sentimen (dari komentar)
+    hasYoutube && (
       <RankedListCard
-        key="topics-sentiment"
-        title="Top Discussion Topics & Sentiment"
+        key="topics-youtube"
+        title="Top Discussion & Sentiment (YouTube)"
         data={data.topDiscussionTopics}
         labelKey="topic"
         marks={TOPIC_MARKS}
         options={SENTIMENT_OPTIONS}
       />
-    ) : (
+    ),
+    // Topik News → dropdown stance (dari artikel berita)
+    hasNews && (
       <RankedListCard
-        key="topics-stance"
-        title="Top Discussion Topics & Stance"
+        key="topics-news"
+        title="Top Discussion & Stance (News)"
         data={data.topDiscussionTopicsByStance}
         labelKey="topic"
         marks={TOPIC_STANCE_MARKS}
         options={STANCE_OPTIONS}
       />
     ),
-    show.actors &&
-      (show.sentiment ? (
-        <RankedListCard
-          key="actors-sentiment"
-          title="Top Actor in News"
-          data={data.topActorSummary}
-          labelKey="name"
-          marks={ACTOR_MARKS}
-          options={SENTIMENT_OPTIONS}
-        />
-      ) : (
-        <RankedListCard
-          key="actors-stance"
-          title="Top Actor in News"
-          data={data.topActorSummaryByStance}
-          labelKey="name"
-          marks={ACTOR_STANCE_MARKS}
-          options={STANCE_OPTIONS}
-        />
-      )),
+    // Aktor berasal dari berita → selalu dropdown stance
+    show.actors && (
+      <RankedListCard
+        key="actors-stance"
+        title="Top Actor in News"
+        data={data.topActorSummaryByStance}
+        labelKey="name"
+        marks={ACTOR_STANCE_MARKS}
+        options={STANCE_OPTIONS}
+      />
+    ),
   ].filter(Boolean);
 
   return (
@@ -113,6 +106,7 @@ export default function AnalysisSection({ type, data, platforms, sectionRef }) {
               title="Sentiment Distribution"
               segments={SENTIMENT_SEGMENTS}
               data={data.sentimentDistribution}
+              note={YOUTUBE_ONLY_NOTE}
             />
           )}
           <StanceDistribution data={data.stanceSources?.sourceBreakdown} platforms={platforms} />

@@ -221,17 +221,14 @@
 }
 
 .cardTitle {
+  min-width: 0;
   font-size: 0.98rem;
   font-weight: 700;
   line-height: 1.35;
-}
-
-.iconButton {
-  width: 26px;
-  height: 26px;
-  background: transparent;
-  color: #53647e;
-  font-size: 1.2rem;
+  /* Judul selalu satu baris; kalau kartu terlalu sempit → dipotong "…" */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ---------- Warna per kategori (dipakai bar, legend, stacked bar) ---------- */
@@ -281,6 +278,14 @@
   width: 8px;
   height: 8px;
   border-radius: 1px;
+}
+
+/* Catatan kecil di bawah isi kartu (mis. sumber data) */
+.cardNote {
+  margin-top: 10px;
+  font-size: 0.6rem;
+  font-style: italic;
+  color: var(--color-text-label);
 }
 
 /* ---------- RankedListCard: top topik & top aktor ---------- */

@@ -15,12 +15,7 @@ export default function TopActorDetail({ data }) {
   const news = data.newsPerActor?.[activeActor] || [];
 
   return (
-    <Card
-      title="Top Actor in News"
-      icon="⋮"
-      iconLabel="More news options"
-      className={styles.cardSpaced}
-    >
+    <Card title="Top Actor in News" className={styles.cardSpaced}>
       <label className={styles.actorSelect}>
         <span className="sr-only">Select top actor</span>
         <select value={activeActor} onChange={(event) => setActiveActor(event.target.value)}>

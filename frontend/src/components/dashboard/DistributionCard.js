@@ -5,17 +5,18 @@
  * Props:
  * - segments : [{ key, label }] urutan segmen dari kiri ke kanan
  * - data     : { [key]: { count, percentage } } dari API
+ * - note     : catatan kecil di bawah legend (opsional, mis. sumber data)
  */
 "use client";
 
 import { Card } from "./Card";
 import styles from "./dashboard.module.css";
 
-export default function DistributionCard({ title, segments, data }) {
+export default function DistributionCard({ title, segments, data, note }) {
   if (!data) return null;
 
   return (
-    <Card title={title}>
+    <Card title={title} note={note}>
       <div className={styles.distributionBar}>
         {segments.map(({ key, label }) => (
           <div

@@ -1,7 +1,8 @@
 /**
  * modelConfig.js — Pilihan model LLM untuk analisis sentimen.
  *
- * Default-nya model bawaan server (Gemma), tanpa API key. Lewat "advanced
+ * Default-nya model bawaan server (YouTube: gemma-4-26b-a4b-it,
+ * News: gemini-3.1-flash-lite), tanpa API key. Lewat "advanced
  * settings" di pop-up, user bisa memilih provider lain + model + API key sendiri.
  *
  * Model yang SUDAH pernah dipakai untuk analisis (daftarnya dari /api/models)
@@ -12,10 +13,13 @@
  * sessionStorage (hanya hidup selama tab browser terbuka).
  */
 
-/** Model bawaan. TODO: isi `version` setelah versi Gemma dipastikan. */
+/** Model bawaan — tiap platform memakai model yang berbeda. */
 export const DEFAULT_MODEL = {
-  name: "Gemma",
-  version: "",
+  name: "Default",
+  perPlatform: [
+    { platform: "YouTube", model: "gemma-4-26b-a4b-it" },
+    { platform: "News", model: "gemini-3.1-flash-lite" },
+  ],
 };
 
 export const DEFAULT_PROVIDER = "default";
@@ -24,9 +28,9 @@ export const DEFAULT_MODEL_ID = "gemma";
 /** Estimasi waktu proses model baru (jam). */
 export const NEW_MODEL_ESTIMATE_HOURS = 24;
 
-/** Nama model default untuk ditampilkan, mis. "Gemma" atau "Gemma 3". */
+/** Nama model default dalam satu teks (untuk aria-label). Tampilan 2 baris: DefaultModelLines.js */
 export function defaultModelLabel() {
-  return [DEFAULT_MODEL.name, DEFAULT_MODEL.version].filter(Boolean).join(" ");
+  return DEFAULT_MODEL.perPlatform.map(({ platform, model }) => `${platform}: ${model}`).join(", ");
 }
 
 /**

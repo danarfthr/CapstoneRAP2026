@@ -1,6 +1,7 @@
 /**
  * ModelInfo — Kotak kecil di atas konten yang menunjukkan model LLM yang dipakai,
- * sesuai pilihan di pop-up (default Gemma, atau model lain seperti Claude
+ * sesuai pilihan di pop-up (default gemma-4-26b-a4b-it untuk YouTube &
+ * gemini-3.1-flash-lite untuk News, atau model lain seperti Claude
  * Sonnet 5.5 / GPT-6.2 Sol dengan API key sendiri).
  * Dipakai di Dashboard dan Data View.
  *
@@ -17,6 +18,7 @@ import {
   loadModelConfig,
   modelDisplayName,
 } from "@/components/popup/modelConfig";
+import DefaultModelLines from "@/components/popup/DefaultModelLines";
 import styles from "./dashboard.module.css";
 
 // sessionStorage tidak ada di server → server merender default dulu,
@@ -47,7 +49,9 @@ export default function ModelInfo() {
         </svg>
       </span>
       <span className={styles.modelInfoLabel}>Model in use</span>
-      <span className={styles.modelInfoName}>{modelName}</span>
+      <span className={styles.modelInfoName}>
+        {isDefault ? <DefaultModelLines /> : modelName}
+      </span>
       {/* Gaya badge sama untuk semua model; hanya teksnya yang berbeda */}
       <span className={styles.modelInfoBadge}>{isDefault ? "Default" : "Own API key"}</span>
     </div>
