@@ -1,0 +1,9 @@
+{
+  "provider": "google",
+  "model": "gemini-3.1-flash-lite",
+  "prompt_sha1": "1f981671cc680c0b6ba80aebab8aca1b91b57553",
+  "batch_size": 20,
+  "temperature": 0.0,
+  "reasoning": null,
+  "quantizations": null
+}

@@ -13,6 +13,9 @@ Contoh (dari folder CapstoneRAP2026):
   python nlp/relevance/youtube/relevance_v2.py --configs v2_ctx --model gemini-2.5-flash --rpm 100 --tpm 200000
   python nlp/relevance/youtube/relevance_v2.py --prompt-file nlp/relevance/youtube/prompts/relevance_youtube_v2.txt --configs custom
 
+  python nlp/relevance/youtube/relevance_v2.py --configs v3_ctx --provider openrouter --out-dir nlp/relevance/youtube/results/v3_openrouter
+
+Untuk --provider openrouter, key dibaca dari OPENROUTER_API_KEY. Untuk google (default),
 API key dibaca dari environment variable GEMMA / GOOGLE_API_KEY / GEMINI_API_KEY, atau dari Colab Secrets
 bernama GEMMA. Di Colab: !pip install -q google-genai
 """
@@ -22,8 +25,11 @@ import math
 import os
 import re
 import sys
+import threading
 import time
-from collections import deque
+import urllib.error
+import urllib.request
+from collections import Counter, deque
 from datetime import datetime
 from pathlib import Path
 
@@ -40,6 +46,8 @@ CONFIGS = {
     "v2_title": {"template": "relevance_youtube_v2.txt", "style": "v2", "context": "title", "batch": 8},
     # prompt baru + judul + channel + deskripsi + tag -> mengukur tambahan efek konteks video
     "v2_ctx": {"template": "relevance_youtube_v2.txt", "style": "v2", "context": "full", "batch": 8},
+    # relevansi v2 (+ penegasan) sekaligus kategori topik. Pakai --out-dir terpisah agar hasil v1/v2 tidak tertimpa.
+    "v3_ctx": {"template": "relevance_topic_youtube_v3.txt", "style": "v2", "context": "full", "batch": 8},
 }
 
 
@@ -164,8 +172,9 @@ def _to_bool(v):
 
 
 def parse_response(text: str, expected: set) -> dict:
-    """{id: (relevan, alasan)} untuk id yang diminta. Toleran terhadap pagar ```, teks pembuka,
-    dan karakter sisa di belakang JSON (penyebab error 'trailing characters' di notebook lama)."""
+    """{id: (relevan, alasan, kategori)} untuk id yang diminta. Toleran terhadap pagar ```, teks pembuka,
+    dan karakter sisa di belakang JSON (penyebab error 'trailing characters' di notebook lama).
+    kategori hanya diisi prompt v3 dan hanya untuk komentar relevan; selain itu string kosong."""
     if not text:
         return {}
     t = FENCE_RE.sub("", text)
@@ -189,7 +198,8 @@ def parse_response(text: str, expected: set) -> dict:
                 continue
             val = _to_bool(it.get("relevan", it.get("relevancy", it.get("relevant"))))
             if i in expected and val is not None:
-                out[i] = (val, str(it.get("alasan", ""))[:160])
+                kategori = str(it.get("kategori") or "").strip().lower() if val else ""
+                out[i] = (val, str(it.get("alasan", ""))[:160], kategori)
         if out:
             return out
     return {}
@@ -258,6 +268,51 @@ class GenAIClient:
         return resp.text or ""
 
 
+class OpenRouterClient:
+    """Chat Completions OpenRouter lewat urllib (tanpa paket tambahan). Aman dipakai beberapa thread."""
+    URL = "https://openrouter.ai/api/v1/chat/completions"
+
+    def __init__(self, model: str, api_key: str, temperature: float, reasoning: str, quantizations: list):
+        self.model, self.api_key, self.temperature = model, api_key, temperature
+        self.reasoning, self.quantizations = reasoning, quantizations
+        self.calls, self.cost, self.providers = 0, 0.0, Counter()
+        self.lock = threading.Lock()
+
+    def request_body(self, prompt: str) -> dict:
+        # tanpa response_format: mode json_object memaksa satu objek, padahal prompt meminta array
+        provider = {"require_parameters": True, "data_collection": "deny"}
+        if self.quantizations:
+            provider["quantizations"] = self.quantizations
+        body = {"model": self.model, "messages": [{"role": "user", "content": prompt}],
+                "temperature": self.temperature, "max_tokens": 8000, "provider": provider}
+        if self.reasoning != "default":
+            body["reasoning"] = {"effort": self.reasoning}
+        return body
+
+    def generate(self, prompt: str) -> str:
+        req = urllib.request.Request(
+            self.URL, data=json.dumps(self.request_body(prompt)).encode("utf-8"),
+            headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"})
+        with self.lock:
+            self.calls += 1
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            msg = f"{e.code} {e.read().decode('utf-8', 'replace')[:300]}"
+            if e.code in (400, 401, 402, 403, 404):  # key salah, saldo habis, atau tidak ada penyedia yang cocok
+                raise FatalAPIError(msg)
+            raise RuntimeError(msg)
+        with self.lock:  # biaya tetap dihitung walau jawabannya nanti ditolak
+            self.cost += float((data.get("usage") or {}).get("cost") or 0)
+            self.providers[data.get("provider", "?")] += 1
+        choice = (data.get("choices") or [{}])[0]
+        err = data.get("error") or choice.get("error")
+        if err:
+            raise RuntimeError(f"{err.get('code')} {str(err.get('message'))[:200]}")
+        return (choice.get("message") or {}).get("content") or ""
+
+
 class StubClient:
     """Model palsu untuk menguji alur tanpa API: aturan kata kunci sederhana + kegagalan yang sengaja disuntik
     (error 500, JSON berpagar ``` dengan sisa teks, jawaban parsial)."""
@@ -290,6 +345,21 @@ def get_api_key() -> str:
     except Exception:
         raise SystemExit("API key tidak ditemukan. Set environment variable GEMMA (atau GOOGLE_API_KEY), "
                          "atau simpan di Colab Secrets dengan nama GEMMA. Jangan tempel key di chat/kode.")
+
+
+def get_openrouter_key() -> str:
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        raise SystemExit("OPENROUTER_API_KEY belum diset. Di PowerShell: "
+                         "$env:OPENROUTER_API_KEY = Read-Host 'Key'. Jangan tempel key di chat/kode.")
+    return key
+
+
+def add_openrouter_args(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--reasoning", default="none", choices=["none", "low", "medium", "high", "default"],
+                    help="khusus openrouter; 'default' = ikut bawaan penyedia")
+    ap.add_argument("--quantizations", nargs="*", default=["bf16", "fp8"],
+                    help="khusus openrouter; kosongkan untuk mengizinkan semua penyedia")
 
 
 def backoff_seconds(err: Exception, attempt: int) -> float:
@@ -338,12 +408,14 @@ def load_preds(path: Path) -> dict:
     if not path.exists():
         return {}
     d = pd.read_csv(path, dtype=str, keep_default_na=False)
-    return {int(r.i): (r.pred == "1", r.alasan) for r in d.itertuples(index=False) if r.pred in ("0", "1")}
+    return {int(r.i): (r.pred == "1", r.alasan, getattr(r, "kategori", ""))
+            for r in d.itertuples(index=False) if r.pred in ("0", "1")}
 
 
 def save_preds(path: Path, items: list, preds: dict) -> None:
     rows = [{"i": it["i"], "cid": it["cid"], "pred": ("" if it["i"] not in preds else int(preds[it["i"]][0])),
-             "alasan": preds.get(it["i"], (None, ""))[1]} for it in items]
+             "alasan": preds.get(it["i"], (None, "", ""))[1],
+             "kategori": preds.get(it["i"], (None, "", ""))[2]} for it in items]
     pd.DataFrame(rows).to_csv(path, index=False, encoding="utf-8")
 
 
@@ -407,12 +479,14 @@ def main() -> None:
     ap.add_argument("--video-context", default=str(SHARED / "video_context.csv"))
     ap.add_argument("--configs", nargs="+", default=["v1_title", "v2_title", "v2_ctx"])
     ap.add_argument("--prompt-file", help="template prompt sendiri (pakai {{ITEMS}}); dipakai oleh config 'custom'")
-    ap.add_argument("--model", default="gemma-4-26b-a4b-it")
+    ap.add_argument("--provider", default="google", choices=["google", "openrouter"])
+    ap.add_argument("--model", help="default: gemma-4-26b-a4b-it (openrouter: google/gemma-4-26b-a4b-it)")
+    add_openrouter_args(ap)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--batch-size", type=int, help="menimpa ukuran batch semua config")
-    ap.add_argument("--rpm", type=int, default=25, help="batas panggilan/menit (free tier: 30)")
-    ap.add_argument("--tpm", type=int, default=13000, help="batas token/menit (free tier: 16000)")
-    ap.add_argument("--min-gap", type=float, default=2.0, help="jeda minimum antar panggilan (detik)")
+    ap.add_argument("--rpm", type=int, help="batas panggilan/menit (default google: 25, openrouter: 600)")
+    ap.add_argument("--tpm", type=int, help="batas token/menit (default google: 13000, openrouter: tanpa batas)")
+    ap.add_argument("--min-gap", type=float, help="jeda minimum antar panggilan (default google: 2 detik)")
     ap.add_argument("--max-retries", type=int, default=6)
     ap.add_argument("--limit", type=int, help="ambil N komentar acak saja (uji coba cepat)")
     ap.add_argument("--no-resume", action="store_true", help="abaikan hasil lama, mulai dari nol")
@@ -427,6 +501,11 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass
+    paid = args.provider == "openrouter"
+    args.model = args.model or ("google/gemma-4-26b-a4b-it" if paid else "gemma-4-26b-a4b-it")
+    args.rpm = args.rpm or (600 if paid else 25)  # free tier AI Studio: 30 RPM, 16k TPM
+    args.tpm = args.tpm or (10 ** 9 if paid else 13000)
+    args.min_gap = args.min_gap if args.min_gap is not None else (0.0 if paid else 2.0)
     if args.stub:
         SLEEP_SCALE = 0.0
         args.model = "stub"
@@ -468,6 +547,9 @@ def main() -> None:
 
     if args.stub:
         client = StubClient()
+    elif paid:
+        client = OpenRouterClient(args.model, get_openrouter_key(), args.temperature,
+                                  args.reasoning, args.quantizations)
     else:
         client = GenAIClient(args.model, get_api_key(), args.temperature, json_mode=not args.no_json_mode)
     throttle = Throttle(10 ** 6, 10 ** 9, 0.0) if args.stub else Throttle(args.rpm, args.tpm, args.min_gap)
@@ -501,10 +583,14 @@ def main() -> None:
     for name, preds in all_preds.items():
         compare[f"pred_{name}"] = [int(preds[i][0]) if i in preds else "" for i in range(len(items))]
         compare[f"alasan_{name}"] = [preds[i][1] if i in preds else "" for i in range(len(items))]
+        if any(v[2] for v in preds.values()):
+            compare[f"kategori_{name}"] = [preds[i][2] if i in preds else "" for i in range(len(items))]
         wrong = compare[[(i in preds) and (int(preds[i][0]) != int(y[i])) for i in range(len(items))]].copy()
         wrong.insert(0, "jenis", ["FN" if int(v) == 1 else "FP" for v in wrong["relevan"]])
         wrong.to_csv(out_dir / f"errors_{name}.csv", index=False, encoding="utf-8")
     compare.to_csv(out_dir / "compare_all.csv", index=False, encoding="utf-8")
+    if isinstance(client, OpenRouterClient):
+        print(f"\nBiaya run ini: ${client.cost:.4f} | {client.calls} panggilan | penyedia: {dict(client.providers)}")
     print(f"\nFile di {out_dir}: summary_latest.csv, errors_<config>.csv, compare_all.csv, preds_<config>__*.csv")
 
 

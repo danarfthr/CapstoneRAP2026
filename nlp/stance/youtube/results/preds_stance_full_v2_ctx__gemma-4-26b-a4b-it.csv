@@ -10973,28 +10973,28 @@ i,cid,target,pred_stance,pred_sentiment,alasan
 10971,Ugz1FDOx8pHEbWxWFrl4AaABAg,PLTU,Neutral,Positive,Memberi info lokasi pembangkit (D4)
 10972,Ugypj_T7sRAMFtHFch94AaABAg,PLTU,Oppose,Negative,"Menyebut sampah dan bohong, menolak metode energi ini (D3, C4)"
 10973,Ugx9wHqt1-wYxx6N-uV4AaABAg,PLTU,Neutral,Neutral,"Memberi info teknis (D4), nada datar (C3)"
-10974,UgxCMTuuoxMEQ0uldEh4AaABAg,PLTU,,,
+10974,UgxCMTuuoxMEQ0uldEh4AaABAg,PLTU,Neutral,Negative,"Kritik pasokan/hasil tanpa menolak pembangkit (D5, C4)"
 10975,UgwqDJqb_dWKEFwstKZ4AaABAg,PLTU,Support,Positive,"Memuji pekerja dan bangga (D2, C2)"
 10976,Ugzp_iRZsO3GIjjhrlV4AaABAg,PLTU,Neutral,Neutral,"Memberi info teknis (D4), nada datar (C3)"
-10977,Ugwa4uaJoCFJDXJcPFB4AaABAg,PLTU,,,
+10977,Ugwa4uaJoCFJDXJcPFB4AaABAg,PLTU,Neutral,Neutral,"Pertanyaan teknis mengenai bahan bakar (D4, C3)"
 10978,Ugx5cmYoCiPgmVw3YGN4AaABAg,PLTU,Support,Positive,"Memuji fasilitas dan menyebut tempat yang hebat (D2, C2)"
 10979,UgyHaO6_U4V59aaB1ih4AaABAg,PLTU,Support,Neutral,"Menyarankan pembangunan PLTU untuk keuntungan ekonomi (D2, C3)"
-10980,UgwsFGv5SAM9Uk4eAXN4AaABAg,PLTU,,,
+10980,UgwsFGv5SAM9Uk4eAXN4AaABAg,PLTU,Neutral,Neutral,"Pertanyaan teknis mengenai komponen mesin (D4, C3)"
 10981,UgzkoB38-ZdyiDuJLlp4AaABAg,PLTU,Support,Positive,"Memuji produksi dan menyebut fasilitas kelas satu (D2, C2)"
 10982,Ugzr43M3yKHZ5XqO1f94AaABAg,PLTU,Oppose,Positive,"Memuji EBT sebagai pengganti PLTU (D11, C2)"
-10983,UgzYb6CDkC9pwe5sS6Z4AaABAg,PLTU,,,
+10983,UgzYb6CDkC9pwe5sS6Z4AaABAg,PLTU,Neutral,Neutral,"Memberikan informasi fakta (D4, C3)"
 10984,UgywHDOoNvykBcmTc1F4AaABAg,PLTU,Neutral,Negative,"Kritik biaya/kontrak tanpa menolak pembangkit (D5, C4)"
 10985,UgzYcdAYTDlCIJjwBHd4AaABAg,PLTU,Neutral,Neutral,"Pertanyaan teknis mengenai komponen generator tanpa penilaian (D4, C3)"
-10986,Ugy5Ckx0D4rp7yQtN1J4AaABAg,PLTU,,,
+10986,Ugy5Ckx0D4rp7yQtN1J4AaABAg,PLTU,Neutral,Neutral,"Memberikan koreksi teknis (D4, C3)"
 10987,Ugx5cmYoCiPgmVw3YGN4AaABAg.ABhBHwDsZzfAIVeNvYVyWZ,PLTU,Neutral,Negative,"Membandingkan efisiensi/uptime tanpa kesimpulan (D4, C4)"
 10988,UgyhCfEIsRSPnVhy4gR4AaABAg,PLTU,Support,Positive,"Memuji keindahan teknik boiler (C2, D2)"
-10989,Ugz_W0R_vOBCRtBWoqZ4AaABAg,PLTU,,,
+10989,Ugz_W0R_vOBCRtBWoqZ4AaABAg,PLTU,Neutral,Neutral,"Pertanyaan teknis (D4, C3)"
 10990,Ugzp1SQWyIbr4L47_Qp4AaABAg,PLTU,Neutral,Neutral,"Menjelaskan alasan teknis/efisiensi (D4, C3)"
 10991,UgyN528amQICXv6AuTZ4AaABAg,PLTU,Support,Negative,"Menolak penutupan PLTU dengan nada sedih (D2, C4)"
-10992,UgwDJdjdDZDI5G3FRFN4AaABAg,PLTU,,,
+10992,UgwDJdjdDZDI5G3FRFN4AaABAg,PLTU,Neutral,Neutral,"Memberikan informasi pribadi (D4, C3)"
 10993,UgxwEtYVGlOo7eHnutR4AaABAg,PLTU,Neutral,Neutral,"Memberi info/fakta berita (D4, C3)"
 10994,Ugz-2FPgZW5LHy-3pGp4AaABAg,PLTU,Support,Positive,"Mendukung batu bara sebagai pilihan terbaik (D2, C2)"
-10995,UgzrNluxB9Xd_EVHRWh4AaABAg,PLTU,,,
+10995,UgzrNluxB9Xd_EVHRWh4AaABAg,PLTU,Neutral,Negative,"Kritik pengelola dan menyebut bencana (D5, C4)"
 10996,Ugz-2FPgZW5LHy-3pGp4AaABAg.A0eqAlG8GQSA1MdYVVaLqu,PLTU,Oppose,Negative,"Menyambut penutupan PLTU (D3, C4)"
 10997,Ugz-2FPgZW5LHy-3pGp4AaABAg.A0eqAlG8GQSA1N8H7Pyu2h,PLTU,Support,Negative,"Membantah bahaya emisi untuk membela batu bara (D8), nada sinis (C4)"
 10998,Ugys6r4VTkffpxVch154AaABAg,PLTU,,,

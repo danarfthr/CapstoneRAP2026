@@ -5,13 +5,13 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from query_config import KEYWORDS
+from youtube_queries import YOUTUBE_KEYWORDS
 
 @dataclass
 class ScraperConfig:
     # --- 1. Search Keywords ---
-    # Sourced from crawler/query_config.py (shared across cnnindonesia/detik/kompas/youtubecomment).
-    target_keywords: List[str] = field(default_factory=lambda: [kw for kw, _ in KEYWORDS])
+    # YouTube-specific queries derived from crawler/query_config.py, see youtube_queries.py.
+    target_keywords: List[str] = field(default_factory=lambda: [kw for kw, _ in YOUTUBE_KEYWORDS])
 
     # --- 2. Search Limits ---
     max_videos_per_keyword: int = 10   # Videos taken from yt-dlp results per keyword

@@ -8,7 +8,8 @@ from yt_dlp import YoutubeDL
 from youtube_comment_downloader import YoutubeCommentDownloader
 
 from config import config, logger
-from query_config import KEYWORD_TARGET_MAP, START_YEAR, END_YEAR
+from query_config import START_YEAR, END_YEAR
+from youtube_queries import YOUTUBE_TARGET_MAP
 
 COMMENT_FIELDS = [
     "cid", "text", "time", "time_parsed", "author", "channel",
@@ -57,7 +58,7 @@ class YouTubeSearcher:
                 "video_upload_date": entry.get("upload_date"),
                 "video_duration": entry.get("duration"),
                 "keyword": keyword,
-                "target": KEYWORD_TARGET_MAP.get(keyword, "UMUM"),
+                "target": YOUTUBE_TARGET_MAP.get(keyword, "UMUM"),
             })
 
         logger.info(f"Found {len(videos)} videos for '{keyword}'.")
